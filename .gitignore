@@ -1,0 +1,12 @@
+# Archivos compilados
+*.class
+bin/
+out/
+
+# Datos locales: conservar únicamente el marcador de carpeta
+datos/*
+!datos/.gitkeep
+
+# Archivos de Windows
+Thumbs.db
+Desktop.ini
