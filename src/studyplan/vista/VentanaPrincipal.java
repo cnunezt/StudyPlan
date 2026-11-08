@@ -95,6 +95,9 @@ public class VentanaPrincipal extends JFrame {
     }
 
     private JPanel crearPanel(String seccion) {
+        if (seccion.equals("Materias")) {
+            return new PanelMaterias();
+        }
         JPanel panel = new JPanel(new BorderLayout(0, 24));
         panel.setBackground(COLOR_FONDO);
         panel.setBorder(BorderFactory.createEmptyBorder(36, 32, 36, 32));
