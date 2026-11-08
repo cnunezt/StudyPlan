@@ -1,0 +1,338 @@
+package studyplan.vista;
+
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Font;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.awt.GridLayout;
+import java.awt.Insets;
+import java.io.IOException;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
+import java.util.List;
+import javax.swing.BorderFactory;
+import javax.swing.JButton;
+import javax.swing.JLabel;
+import javax.swing.JComboBox;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JSplitPane;
+import javax.swing.JTable;
+import javax.swing.JTextArea;
+import javax.swing.JTextField;
+import javax.swing.ListSelectionModel;
+import javax.swing.table.DefaultTableModel;
+import studyplan.modelo.Materia;
+import studyplan.modelo.Tarea;
+import studyplan.modelo.Prioridad;
+import studyplan.modelo.EstadoTarea;
+import studyplan.servicio.TareaServicio;
+import studyplan.servicio.MateriaServicio;
+
+public class PanelTareas extends JPanel {
+
+    private static final Color COLOR_FONDO = new Color(244, 247, 251);
+    private static final Color COLOR_TEXTO = new Color(35, 50, 70);
+    private static final Font FUENTE = new Font(Font.SANS_SERIF, Font.PLAIN, 16);
+
+    private final TareaServicio servicio;
+    private final MateriaServicio materiaServicio;
+    private final JComboBox<String> campoMateria = new JComboBox<>();
+    private final JTextField campoFecha = new JTextField();
+    private final JComboBox<Prioridad> campoPrioridad = new JComboBox<>(Prioridad.values());
+    private final JComboBox<EstadoTarea> campoEstado = new JComboBox<>(EstadoTarea.values());
+    private final JTextField campoTitulo = new JTextField();
+    private final JTextArea campoDescripcion = new JTextArea(3, 20);
+    private final JButton botonAgregar = new JButton("Agregar");
+    private final JButton botonActualizar = new JButton("Actualizar");
+    private final JButton botonLimpiar = new JButton("Limpiar");
+    private final JButton botonRecargar = new JButton("Recargar");
+    private final JLabel estado = new JLabel("Tareas pendientes de carga.");
+    private final DefaultTableModel modeloTabla = new DefaultTableModel(
+            new String[] {"Materia", "Título", "Fecha de entrega", "Prioridad", "Estado"}, 0) {
+        @Override
+        public boolean isCellEditable(int fila, int columna) {
+            return false;
+        }
+    };
+    private final JTable tabla = new JTable(modeloTabla);
+    private List<Materia> materias = new ArrayList<>();
+    private List<Tarea> tareas = new ArrayList<>();
+    private String idSeleccionado;
+    private boolean cargaValida;
+
+    public PanelTareas() {
+        this(new TareaServicio(), new MateriaServicio());
+    }
+
+    public PanelTareas(TareaServicio servicio, MateriaServicio materiaServicio) {
+        if (servicio == null || materiaServicio == null) {
+            throw new IllegalArgumentException("Los servicios de tareas y materias son obligatorios.");
+        }
+        this.servicio = servicio;
+        this.materiaServicio = materiaServicio;
+        crearContenido();
+        conectarEventos();
+        limpiar();
+    }
+
+    private void crearContenido() {
+        setLayout(new BorderLayout(0, 16));
+        setBackground(COLOR_FONDO);
+        setBorder(BorderFactory.createEmptyBorder(24, 24, 24, 24));
+        JLabel titulo = new JLabel("Tareas");
+        titulo.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 28));
+        titulo.setForeground(COLOR_TEXTO);
+        add(titulo, BorderLayout.NORTH);
+
+        JPanel formulario = crearFormulario();
+        JPanel botones = new JPanel(new GridLayout(1, 4, 8, 0));
+        botones.setOpaque(false);
+        for (JButton boton : new JButton[] {botonAgregar, botonActualizar, botonLimpiar, botonRecargar}) {
+            boton.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 14));
+            boton.setForeground(Color.WHITE);
+            boton.setBackground(new Color(45, 85, 135));
+            botones.add(boton);
+        }
+        JPanel edicion = new JPanel(new BorderLayout(0, 12));
+        edicion.setBackground(Color.WHITE);
+        edicion.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
+        edicion.add(formulario, BorderLayout.CENTER);
+        edicion.add(botones, BorderLayout.SOUTH);
+
+        tabla.setFont(FUENTE);
+        tabla.setForeground(COLOR_TEXTO);
+        tabla.setRowHeight(28);
+        tabla.getTableHeader().setFont(FUENTE);
+        tabla.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        tabla.setFillsViewportHeight(true);
+        JScrollPane desplazamientoTabla = new JScrollPane(tabla);
+        desplazamientoTabla.setColumnHeaderView(tabla.getTableHeader());
+        // Cada fila del modelo corresponde a la misma posición en tareas.
+        JSplitPane division = new JSplitPane(JSplitPane.VERTICAL_SPLIT,
+                new JScrollPane(edicion), desplazamientoTabla);
+        division.setResizeWeight(0.7);
+        division.setBorder(BorderFactory.createEmptyBorder());
+        division.getTopComponent().setMinimumSize(new java.awt.Dimension(0, 160));
+        division.getBottomComponent().setMinimumSize(new java.awt.Dimension(0, 70));
+        add(division, BorderLayout.CENTER);
+
+        estado.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 13));
+        estado.setForeground(COLOR_TEXTO);
+        add(estado, BorderLayout.SOUTH);
+        actualizarBotones();
+    }
+
+    private JPanel crearFormulario() {
+        JPanel formulario = new JPanel(new GridBagLayout());
+        formulario.setOpaque(false);
+        campoTitulo.setFont(FUENTE);
+        campoMateria.setFont(FUENTE);
+        campoFecha.setFont(FUENTE);
+        campoPrioridad.setFont(FUENTE);
+        campoEstado.setFont(FUENTE);
+        campoDescripcion.setFont(FUENTE);
+        campoDescripcion.setLineWrap(true);
+        campoDescripcion.setWrapStyleWord(true);
+        String[] etiquetas = {"Materia *", "Título *", "Descripción",
+            "Fecha (yyyy-MM-dd) *", "Prioridad *", "Estado"};
+        java.awt.Component[] campos = {campoMateria, campoTitulo, new JScrollPane(campoDescripcion),
+            campoFecha, campoPrioridad, campoEstado};
+        for (int fila = 0; fila < etiquetas.length; fila++) {
+            GridBagConstraints posicion = new GridBagConstraints();
+            posicion.gridx = 0;
+            posicion.gridy = fila;
+            posicion.anchor = GridBagConstraints.NORTHWEST;
+            posicion.insets = new Insets(0, 0, 8, 12);
+            JLabel etiqueta = new JLabel(etiquetas[fila]);
+            etiqueta.setFont(FUENTE);
+            etiqueta.setForeground(COLOR_TEXTO);
+            etiqueta.setLabelFor(fila == 2 ? campoDescripcion : campos[fila]);
+            formulario.add(etiqueta, posicion);
+            posicion.gridx = 1;
+            posicion.weightx = 1;
+            posicion.weighty = fila == 2 ? 1 : 0;
+            posicion.fill = fila == 2 ? GridBagConstraints.BOTH : GridBagConstraints.HORIZONTAL;
+            posicion.insets = new Insets(0, 0, 8, 0);
+            formulario.add(campos[fila], posicion);
+        }
+        return formulario;
+    }
+
+    private void conectarEventos() {
+        botonAgregar.addActionListener(evento -> guardar(false));
+        botonActualizar.addActionListener(evento -> guardar(true));
+        botonLimpiar.addActionListener(evento -> limpiar());
+        botonRecargar.addActionListener(evento -> recargar());
+        tabla.getSelectionModel().addListSelectionListener(evento -> {
+            if (!evento.getValueIsAdjusting()) {
+                seleccionarTarea();
+            }
+        });
+    }
+
+    private void seleccionarTarea() {
+        int fila = tabla.getSelectedRow();
+        if (fila < 0 || !cargaValida) {
+            idSeleccionado = null;
+            campoEstado.setSelectedItem(EstadoTarea.PENDIENTE);
+        } else {
+            Tarea tarea = tareas.get(tabla.convertRowIndexToModel(fila));
+            idSeleccionado = tarea.getId();
+            campoMateria.setSelectedIndex(indiceMateria(tarea.getMateriaId()));
+            campoTitulo.setText(tarea.getTitulo());
+            campoDescripcion.setText(tarea.getDescripcion());
+            campoFecha.setText(tarea.getFechaEntrega().toString());
+            campoPrioridad.setSelectedItem(tarea.getPrioridad());
+            campoEstado.setSelectedItem(tarea.getEstado());
+        }
+        actualizarBotones();
+    }
+
+    private int indiceMateria(String id) {
+        for (int indice = 0; indice < materias.size(); indice++) {
+            if (materias.get(indice).getId().equals(id)) {
+                return indice;
+            }
+        }
+        return -1;
+    }
+
+    private String nombreMateria(String id) {
+        int indice = indiceMateria(id);
+        return indice < 0 ? "Materia no disponible (" + id + ")" : etiquetaMateria(materias.get(indice));
+    }
+
+    private String etiquetaMateria(Materia materia) {
+        boolean nombreRepetido = false;
+        boolean profesorRepetido = false;
+        for (Materia otra : materias) {
+            if (!materia.getId().equals(otra.getId()) && materia.getNombre().equals(otra.getNombre())) {
+                nombreRepetido = true;
+                if (materia.getProfesor().equals(otra.getProfesor())) {
+                    profesorRepetido = true;
+                }
+            }
+        }
+        String etiqueta = materia.getNombre();
+        if (nombreRepetido) {
+            etiqueta += " — " + (materia.getProfesor().isEmpty() ? "Sin profesor" : materia.getProfesor());
+        }
+        if (profesorRepetido) {
+            etiqueta += " (" + materia.getId() + ")";
+        }
+        return etiqueta;
+    }
+
+    private void guardar(boolean actualizar) {
+        if (!cargaValida || (actualizar && idSeleccionado == null)
+                || (!actualizar && idSeleccionado != null)) {
+            return;
+        }
+        LocalDate fecha;
+        try {
+            fecha = LocalDate.parse(campoFecha.getText().trim());
+        } catch (DateTimeParseException excepcion) {
+            mostrarError("Revisa la fecha", "Escribe una fecha válida con formato yyyy-MM-dd."
+                    + "\nEjemplo: 2026-11-07.");
+            return;
+        }
+        int indice = campoMateria.getSelectedIndex();
+        String materiaId = indice < 0 ? null : materias.get(indice).getId();
+        try {
+            if (actualizar) {
+                servicio.actualizar(idSeleccionado, materiaId, campoTitulo.getText(),
+                        campoDescripcion.getText(), fecha, (Prioridad) campoPrioridad.getSelectedItem(),
+                        (EstadoTarea) campoEstado.getSelectedItem());
+            } else {
+                servicio.agregar(materiaId, campoTitulo.getText(), campoDescripcion.getText(),
+                        fecha, (Prioridad) campoPrioridad.getSelectedItem());
+            }
+        } catch (IllegalArgumentException excepcion) {
+            mostrarError("Revisa los datos", excepcion.getMessage());
+            return;
+        } catch (IOException excepcion) {
+            cargaValida = false;
+            tabla.setEnabled(false);
+            actualizarBotones();
+            estado.setText("Guardado fallido. Formulario conservado; usa Recargar.");
+            mostrarError("Error al guardar", "No se pudo guardar la tarea. El formulario se conserva.\n"
+                    + "Usa Recargar para comprobar la lista antes de volver a guardar.\n"
+                    + excepcion.getMessage());
+            return;
+        }
+        // El guardado terminó: borrar los datos evita registrar la misma tarea dos veces.
+        limpiar();
+        recargar(true);
+    }
+
+    public void recargar() {
+        recargar(false);
+    }
+
+    private void recargar(boolean guardadoRealizado) {
+        try {
+            // Cargar ambas listas antes de modificar el contenido visible.
+            List<Materia> materiasCargadas = materiaServicio.listar();
+            List<Tarea> tareasCargadas = servicio.listar();
+            tabla.clearSelection();
+            materias = materiasCargadas;
+            tareas = tareasCargadas;
+            campoMateria.removeAllItems();
+            for (Materia materia : materias) {
+                campoMateria.addItem(etiquetaMateria(materia));
+            }
+            modeloTabla.setRowCount(0);
+            for (Tarea tarea : tareas) {
+                modeloTabla.addRow(new Object[] {nombreMateria(tarea.getMateriaId()), tarea.getTitulo(),
+                    tarea.getFechaEntrega(), tarea.getPrioridad(), tarea.getEstado()});
+            }
+            cargaValida = true;
+            tabla.setEnabled(true);
+            limpiar();
+            estado.setText(materias.isEmpty() ? "Registra una materia para agregar tareas"
+                    : guardadoRealizado ? "Tarea guardada. Lista actualizada."
+                    : "Lista actualizada: " + tareas.size() + " tareas.");
+        } catch (IOException excepcion) {
+            cargaValida = false;
+            tabla.setEnabled(false);
+            actualizarBotones();
+            if (guardadoRealizado) {
+                estado.setText("Tarea guardada. Recarga pendiente; usa Recargar.");
+                mostrarError("Guardado realizado; error al recargar",
+                        "La tarea ya se guardó, pero no se pudo actualizar la lista.\n"
+                        + "No vuelvas a agregarla. Usa Recargar.\n" + excepcion.getMessage());
+            } else {
+                estado.setText("Carga fallida. Lista sin verificar; usa Recargar.");
+                mostrarError("Error al cargar", "No se pudieron cargar las materias o tareas.\n"
+                        + "Usa Recargar para habilitar el guardado.\n" + excepcion.getMessage());
+            }
+        }
+    }
+
+    private void limpiar() {
+        tabla.clearSelection();
+        idSeleccionado = null;
+        campoMateria.setSelectedIndex(materias.isEmpty() ? -1 : 0);
+        campoTitulo.setText("");
+        campoDescripcion.setText("");
+        campoFecha.setText("");
+        campoPrioridad.setSelectedItem(Prioridad.MEDIA);
+        campoEstado.setSelectedItem(EstadoTarea.PENDIENTE);
+        actualizarBotones();
+    }
+
+    private void actualizarBotones() {
+        botonAgregar.setEnabled(cargaValida && !materias.isEmpty() && idSeleccionado == null);
+        botonActualizar.setEnabled(cargaValida && idSeleccionado != null);
+        campoEstado.setEnabled(idSeleccionado != null);
+    }
+
+    private void mostrarError(String titulo, String mensaje) {
+        JOptionPane.showMessageDialog(this, mensaje, titulo, JOptionPane.ERROR_MESSAGE);
+    }
+}
+

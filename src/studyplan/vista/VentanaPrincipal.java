@@ -25,6 +25,7 @@ public class VentanaPrincipal extends JFrame {
     private final CardLayout distribucion = new CardLayout();
     private final JPanel contenido = new JPanel(distribucion);
     private JButton botonSeleccionado;
+    private PanelTareas panelTareas;
 
     public VentanaPrincipal() {
         super("StudyPlan — Organizador Académico");
@@ -92,11 +93,18 @@ public class VentanaPrincipal extends JFrame {
         botonSeleccionado.setBackground(COLOR_SELECCION);
         // Se cambia la tarjeta visible dentro de la misma ventana.
         distribucion.show(contenido, seccion);
+        if (seccion.equals("Tareas")) {
+            panelTareas.recargar();
+        }
     }
 
     private JPanel crearPanel(String seccion) {
         if (seccion.equals("Materias")) {
             return new PanelMaterias();
+        }
+        if (seccion.equals("Tareas")) {
+            panelTareas = new PanelTareas();
+            return panelTareas;
         }
         JPanel panel = new JPanel(new BorderLayout(0, 24));
         panel.setBackground(COLOR_FONDO);
