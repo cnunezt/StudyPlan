@@ -1,0 +1,102 @@
+package studyplan.servicio;
+
+import java.io.IOException;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.util.List;
+import java.util.UUID;
+import studyplan.modelo.Examen;
+import studyplan.persistencia.ExamenArchivo;
+
+public class ExamenServicio {
+
+    private final ExamenArchivo archivo;
+    private final MateriaServicio materiaServicio;
+
+    public ExamenServicio() {
+        this(new ExamenArchivo(), new MateriaServicio());
+    }
+
+    public ExamenServicio(ExamenArchivo archivo, MateriaServicio materiaServicio) {
+        if (archivo == null) {
+            throw new IllegalArgumentException("El archivo de exámenes no puede ser null.");
+        }
+        if (materiaServicio == null) {
+            throw new IllegalArgumentException("El servicio de materias no puede ser null.");
+        }
+        this.archivo = archivo;
+        this.materiaServicio = materiaServicio;
+    }
+
+    public List<Examen> listar() throws IOException {
+        return archivo.cargar();
+    }
+
+    public Examen buscarPorId(String id) throws IOException {
+        validarId(id);
+        return buscarEnLista(archivo.cargar(), id);
+    }
+
+    public Examen agregar(String materiaId, String titulo, LocalDate fecha,
+            LocalTime hora, String temas) throws IOException {
+        String tituloLimpio = validarTitulo(titulo);
+        validarFechaYHora(fecha, hora);
+        materiaServicio.buscarPorId(materiaId);
+        List<Examen> examenes = archivo.cargar();
+        Examen examen = new Examen(UUID.randomUUID().toString(), materiaId, tituloLimpio,
+                fecha, hora, temas == null ? "" : temas, false);
+        examenes.add(examen);
+        archivo.guardar(examenes);
+        return examen;
+    }
+
+    public Examen actualizar(String id, String materiaId, String titulo, LocalDate fecha,
+            LocalTime hora, String temas, boolean realizado) throws IOException {
+        validarId(id);
+        String tituloLimpio = validarTitulo(titulo);
+        validarFechaYHora(fecha, hora);
+        List<Examen> examenes = archivo.cargar();
+        Examen examen = buscarEnLista(examenes, id);
+        materiaServicio.buscarPorId(materiaId);
+        // Solo cambian los datos editables; el ID se conserva.
+        examen.setMateriaId(materiaId);
+        examen.setTitulo(tituloLimpio);
+        examen.setFecha(fecha);
+        examen.setHora(hora);
+        examen.setTemas(temas == null ? "" : temas);
+        examen.setRealizado(realizado);
+        archivo.guardar(examenes);
+        return examen;
+    }
+
+    private String validarTitulo(String titulo) {
+        if (titulo == null || titulo.trim().isEmpty()) {
+            throw new IllegalArgumentException("El título del examen es obligatorio.");
+        }
+        return titulo.trim();
+    }
+
+    private void validarFechaYHora(LocalDate fecha, LocalTime hora) {
+        if (fecha == null) {
+            throw new IllegalArgumentException("La fecha del examen es obligatoria.");
+        }
+        if (hora == null) {
+            throw new IllegalArgumentException("La hora del examen es obligatoria.");
+        }
+    }
+
+    private void validarId(String id) {
+        if (id == null || id.trim().isEmpty()) {
+            throw new IllegalArgumentException("El ID del examen es obligatorio.");
+        }
+    }
+
+    private Examen buscarEnLista(List<Examen> examenes, String id) {
+        for (Examen examen : examenes) {
+            if (id.equals(examen.getId())) {
+                return examen;
+            }
+        }
+        throw new IllegalArgumentException("No existe un examen con el ID: " + id);
+    }
+}

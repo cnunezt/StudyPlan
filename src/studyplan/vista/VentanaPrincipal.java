@@ -26,6 +26,7 @@ public class VentanaPrincipal extends JFrame {
     private final JPanel contenido = new JPanel(distribucion);
     private JButton botonSeleccionado;
     private PanelTareas panelTareas;
+    private PanelExamenes panelExamenes;
 
     public VentanaPrincipal() {
         super("StudyPlan — Organizador Académico");
@@ -96,6 +97,9 @@ public class VentanaPrincipal extends JFrame {
         if (seccion.equals("Tareas")) {
             panelTareas.recargar();
         }
+        if (seccion.equals("Exámenes")) {
+            panelExamenes.recargar();
+        }
     }
 
     private JPanel crearPanel(String seccion) {
@@ -105,6 +109,10 @@ public class VentanaPrincipal extends JFrame {
         if (seccion.equals("Tareas")) {
             panelTareas = new PanelTareas();
             return panelTareas;
+        }
+        if (seccion.equals("Exámenes")) {
+            panelExamenes = new PanelExamenes();
+            return panelExamenes;
         }
         JPanel panel = new JPanel(new BorderLayout(0, 24));
         panel.setBackground(COLOR_FONDO);
