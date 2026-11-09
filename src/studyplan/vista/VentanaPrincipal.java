@@ -18,13 +18,12 @@ public class VentanaPrincipal extends JFrame {
     private static final Color COLOR_MENU = new Color(25, 45, 75);
     private static final Color COLOR_SELECCION = new Color(45, 85, 135);
     private static final Color COLOR_FONDO = new Color(244, 247, 251);
-    private static final Color COLOR_TEXTO = new Color(35, 50, 70);
-    private static final Color COLOR_TEXTO_SECUNDARIO = new Color(85, 100, 120);
     private static final Color COLOR_BLANCO = Color.WHITE;
 
     private final CardLayout distribucion = new CardLayout();
     private final JPanel contenido = new JPanel(distribucion);
     private JButton botonSeleccionado;
+    private PanelDashboard panelDashboard;
     private PanelTareas panelTareas;
     private PanelExamenes panelExamenes;
     private PanelCalendario panelCalendario;
@@ -97,6 +96,9 @@ public class VentanaPrincipal extends JFrame {
         botonSeleccionado.setBackground(COLOR_SELECCION);
         // Se cambia la tarjeta visible dentro de la misma ventana.
         distribucion.show(contenido, seccion);
+        if (seccion.equals("Inicio")) {
+            panelDashboard.recargar();
+        }
         if (seccion.equals("Calendario")) {
             panelCalendario.recargar();
         }
@@ -115,6 +117,10 @@ public class VentanaPrincipal extends JFrame {
     }
 
     private JPanel crearPanel(String seccion) {
+        if (seccion.equals("Inicio")) {
+            panelDashboard = new PanelDashboard();
+            return panelDashboard;
+        }
         if (seccion.equals("Estadísticas")) {
             panelEstadisticas = new PanelEstadisticas();
             return panelEstadisticas;
@@ -138,38 +144,6 @@ public class VentanaPrincipal extends JFrame {
             panelExamenes = new PanelExamenes();
             return panelExamenes;
         }
-        JPanel panel = new JPanel(new BorderLayout(0, 24));
-        panel.setBackground(COLOR_FONDO);
-        panel.setBorder(BorderFactory.createEmptyBorder(36, 32, 36, 32));
-
-        JLabel titulo = new JLabel(seccion);
-        titulo.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 28));
-        titulo.setForeground(COLOR_TEXTO);
-        panel.add(titulo, BorderLayout.NORTH);
-
-        JPanel tarjeta = new JPanel(new BorderLayout());
-        tarjeta.setBackground(COLOR_BLANCO);
-        tarjeta.setBorder(BorderFactory.createEmptyBorder(24, 24, 24, 24));
-
-        JLabel mensaje = new JLabel(crearMensaje(seccion));
-        mensaje.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 16));
-        mensaje.setForeground(COLOR_TEXTO_SECUNDARIO);
-        mensaje.setVerticalAlignment(SwingConstants.TOP);
-        tarjeta.add(mensaje, BorderLayout.CENTER);
-        panel.add(tarjeta, BorderLayout.CENTER);
-        return panel;
-    }
-
-    private String crearMensaje(String seccion) {
-        if (seccion.equals("Inicio")) {
-            // HTML permite separar párrafos y ajustar el texto al espacio disponible.
-            return "<html><h2>¡Bienvenido a StudyPlan!</h2>"
-                    + "<p>Tu organizador académico universitario.</p>"
-                    + "<p>StudyPlan está pensado para organizar tus materias, tareas, "
-                    + "exámenes y fechas importantes en un solo lugar.</p>"
-                    + "<p>Selecciona una sección del menú para explorar la aplicación. "
-                    + "Los módulos están pendientes de implementación.</p></html>";
-        }
-        return "<html>Módulo pendiente de implementación</html>";
+        throw new IllegalArgumentException("Sección desconocida: " + seccion);
     }
 }
