@@ -27,6 +27,7 @@ public class VentanaPrincipal extends JFrame {
     private JButton botonSeleccionado;
     private PanelTareas panelTareas;
     private PanelExamenes panelExamenes;
+    private PanelCalendario panelCalendario;
 
     public VentanaPrincipal() {
         super("StudyPlan — Organizador Académico");
@@ -94,6 +95,9 @@ public class VentanaPrincipal extends JFrame {
         botonSeleccionado.setBackground(COLOR_SELECCION);
         // Se cambia la tarjeta visible dentro de la misma ventana.
         distribucion.show(contenido, seccion);
+        if (seccion.equals("Calendario")) {
+            panelCalendario.recargar();
+        }
         if (seccion.equals("Tareas")) {
             panelTareas.recargar();
         }
@@ -103,6 +107,10 @@ public class VentanaPrincipal extends JFrame {
     }
 
     private JPanel crearPanel(String seccion) {
+        if (seccion.equals("Calendario")) {
+            panelCalendario = new PanelCalendario();
+            return panelCalendario;
+        }
         if (seccion.equals("Materias")) {
             return new PanelMaterias();
         }
