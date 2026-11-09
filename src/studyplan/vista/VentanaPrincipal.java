@@ -28,6 +28,7 @@ public class VentanaPrincipal extends JFrame {
     private PanelTareas panelTareas;
     private PanelExamenes panelExamenes;
     private PanelCalendario panelCalendario;
+    private PanelRecordatorios panelRecordatorios;
 
     public VentanaPrincipal() {
         super("StudyPlan — Organizador Académico");
@@ -98,6 +99,9 @@ public class VentanaPrincipal extends JFrame {
         if (seccion.equals("Calendario")) {
             panelCalendario.recargar();
         }
+        if (seccion.equals("Recordatorios")) {
+            panelRecordatorios.recargar();
+        }
         if (seccion.equals("Tareas")) {
             panelTareas.recargar();
         }
@@ -107,6 +111,10 @@ public class VentanaPrincipal extends JFrame {
     }
 
     private JPanel crearPanel(String seccion) {
+        if (seccion.equals("Recordatorios")) {
+            panelRecordatorios = new PanelRecordatorios();
+            return panelRecordatorios;
+        }
         if (seccion.equals("Calendario")) {
             panelCalendario = new PanelCalendario();
             return panelCalendario;
