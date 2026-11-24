@@ -34,6 +34,10 @@ import studyplan.servicio.MateriaServicio;
 
 public class PanelExamenes extends JPanel {
 
+    private enum Operacion {
+        CARGA, GUARDADO, ELIMINACION
+    }
+
     private static final Color COLOR_FONDO = new Color(244, 247, 251);
     private static final Color COLOR_TEXTO = new Color(35, 50, 70);
     private static final Font FUENTE = new Font(Font.SANS_SERIF, Font.PLAIN, 16);
@@ -48,6 +52,7 @@ public class PanelExamenes extends JPanel {
     private final JTextArea campoTemas = new JTextArea(3, 20);
     private final JButton botonAgregar = new JButton("Agregar");
     private final JButton botonActualizar = new JButton("Actualizar");
+    private final JButton botonEliminar = new JButton("Eliminar");
     private final JButton botonLimpiar = new JButton("Limpiar");
     private final JButton botonRecargar = new JButton("Recargar");
     private final JLabel estado = new JLabel("Exámenes pendientes de carga.");
@@ -89,9 +94,10 @@ public class PanelExamenes extends JPanel {
         add(titulo, BorderLayout.NORTH);
 
         JPanel formulario = crearFormulario();
-        JPanel botones = new JPanel(new GridLayout(1, 4, 8, 0));
+        JPanel botones = new JPanel(new GridLayout(1, 5, 8, 0));
         botones.setOpaque(false);
-        for (JButton boton : new JButton[] {botonAgregar, botonActualizar, botonLimpiar, botonRecargar}) {
+        for (JButton boton : new JButton[] {botonAgregar, botonActualizar, botonEliminar,
+                botonLimpiar, botonRecargar}) {
             boton.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 14));
             boton.setForeground(Color.WHITE);
             boton.setBackground(new Color(45, 85, 135));
@@ -166,6 +172,7 @@ public class PanelExamenes extends JPanel {
     private void conectarEventos() {
         botonAgregar.addActionListener(evento -> guardar(false));
         botonActualizar.addActionListener(evento -> guardar(true));
+        botonEliminar.addActionListener(evento -> eliminar());
         botonLimpiar.addActionListener(evento -> limpiar());
         botonRecargar.addActionListener(evento -> recargar());
         tabla.getSelectionModel().addListSelectionListener(evento -> {
@@ -272,14 +279,40 @@ public class PanelExamenes extends JPanel {
         }
         // El guardado terminó: borrar los datos evita registrar el mismo examen dos veces.
         limpiar();
-        recargar(true);
+        recargar(Operacion.GUARDADO);
+    }
+
+    private void eliminar() {
+        int fila = tabla.getSelectedRow();
+        if (!cargaValida || fila < 0 || idSeleccionado == null) {
+            return;
+        }
+        Examen examen = examenes.get(tabla.convertRowIndexToModel(fila));
+        int respuesta = JOptionPane.showConfirmDialog(this,
+                "¿Deseas eliminar el examen «" + examen.getTitulo() + "»? Esta acción no se puede deshacer.",
+                "Eliminar examen", JOptionPane.YES_NO_CANCEL_OPTION, JOptionPane.WARNING_MESSAGE);
+        if (respuesta != JOptionPane.YES_OPTION) {
+            return;
+        }
+        try {
+            servicio.eliminar(examen.getId());
+        } catch (IllegalArgumentException excepcion) {
+            mostrarError("No se pudo eliminar el examen", excepcion.getMessage());
+            return;
+        } catch (IOException excepcion) {
+            mostrarError("Error al eliminar", "No se pudo eliminar el examen. El formulario se conserva.\n"
+                    + excepcion.getMessage());
+            return;
+        }
+        limpiar();
+        recargar(Operacion.ELIMINACION);
     }
 
     public void recargar() {
-        recargar(false);
+        recargar(Operacion.CARGA);
     }
 
-    private void recargar(boolean guardadoRealizado) {
+    private void recargar(Operacion operacion) {
         try {
             // Cargar ambas listas antes de modificar el contenido visible.
             List<Materia> materiasCargadas = materiaServicio.listar();
@@ -299,14 +332,22 @@ public class PanelExamenes extends JPanel {
             cargaValida = true;
             tabla.setEnabled(true);
             limpiar();
-            estado.setText(materias.isEmpty() ? "Registra una materia en Materias para agregar exámenes"
-                    : guardadoRealizado ? "Examen guardado. Lista actualizada."
-                    : "Lista actualizada: " + examenes.size() + " exámenes.");
+            if (operacion == Operacion.ELIMINACION) {
+                estado.setText("Examen eliminado. Lista actualizada.");
+            } else {
+                estado.setText(materias.isEmpty() ? "Registra una materia en Materias para agregar exámenes"
+                        : operacion == Operacion.GUARDADO ? "Examen guardado. Lista actualizada."
+                        : "Lista actualizada: " + examenes.size() + " exámenes.");
+            }
         } catch (IOException excepcion) {
             cargaValida = false;
             tabla.setEnabled(false);
             actualizarBotones();
-            if (guardadoRealizado) {
+            if (operacion == Operacion.ELIMINACION) {
+                estado.setText("Examen eliminado. Recarga pendiente; usa Recargar.");
+                mostrarError("Examen eliminado", "El examen se eliminó, pero no se pudo actualizar la vista.\n"
+                        + "Usa Recargar para actualizar la lista.\n" + excepcion.getMessage());
+            } else if (operacion == Operacion.GUARDADO) {
                 estado.setText("Examen guardado. Recarga pendiente; usa Recargar.");
                 mostrarError("Guardado realizado; error al recargar",
                         "El examen ya se guardó, pero no se pudo actualizar la lista.\n"
@@ -334,6 +375,7 @@ public class PanelExamenes extends JPanel {
     private void actualizarBotones() {
         botonAgregar.setEnabled(cargaValida && !materias.isEmpty() && idSeleccionado == null);
         botonActualizar.setEnabled(cargaValida && idSeleccionado != null);
+        botonEliminar.setEnabled(cargaValida && idSeleccionado != null);
         campoRealizado.setEnabled(idSeleccionado != null);
     }
 
