@@ -30,6 +30,7 @@ import studyplan.modelo.Examen;
 import studyplan.modelo.Materia;
 import studyplan.modelo.ResumenTareas;
 import studyplan.modelo.Tarea;
+import studyplan.persistencia.ConfiguracionArchivo;
 import studyplan.servicio.AgendaServicio;
 import studyplan.servicio.EstadisticaServicio;
 import studyplan.servicio.MateriaServicio;
@@ -46,6 +47,7 @@ public class PanelDashboard extends JPanel {
     private final EstadisticaServicio estadisticaServicio;
     private final AgendaServicio agendaServicio;
     private final MateriaServicio materiaServicio;
+    private final ConfiguracionArchivo configuracionArchivo;
     private final JLabel detalle = new JLabel();
     private final JProgressBar progreso = new JProgressBar(0, 10000);
     private final JPanel avance = new JPanel(new BorderLayout(0, 12));
@@ -61,12 +63,21 @@ public class PanelDashboard extends JPanel {
 
     public PanelDashboard(EstadisticaServicio estadisticaServicio, AgendaServicio agendaServicio,
             MateriaServicio materiaServicio) {
+        this(estadisticaServicio, agendaServicio, materiaServicio, new ConfiguracionArchivo());
+    }
+
+    public PanelDashboard(EstadisticaServicio estadisticaServicio, AgendaServicio agendaServicio,
+            MateriaServicio materiaServicio, ConfiguracionArchivo configuracionArchivo) {
         if (estadisticaServicio == null || agendaServicio == null || materiaServicio == null) {
             throw new IllegalArgumentException("Los servicios de estadísticas, agenda y materias son obligatorios.");
+        }
+        if (configuracionArchivo == null) {
+            throw new IllegalArgumentException("El archivo de configuración es obligatorio.");
         }
         this.estadisticaServicio = estadisticaServicio;
         this.agendaServicio = agendaServicio;
         this.materiaServicio = materiaServicio;
+        this.configuracionArchivo = configuracionArchivo;
         crearContenido();
     }
 
@@ -130,12 +141,6 @@ public class PanelDashboard extends JPanel {
 
     boolean cargarDatos() {
         boolean cargaCorrecta = true;
-        LocalDateTime ahora = LocalDateTime.now();
-        LocalDate hoy = ahora.toLocalDate();
-        String periodo = "Del " + hoy.format(FECHA) + " al " + hoy.plusDays(6).format(FECHA)
-                + " (ambos días incluidos).";
-        entregas.periodo.setText(periodo);
-        examenes.periodo.setText(periodo + " Desde la hora actual de hoy.");
         avance.setVisible(false);
         entregas.limpiar();
         examenes.limpiar();
@@ -154,32 +159,56 @@ public class PanelDashboard extends JPanel {
         }
         estadoAvance.setCaretPosition(0);
 
-        Map<String, String> nombres = new HashMap<>();
-        try {
-            for (Materia materia : materiaServicio.listar()) {
-                nombres.put(materia.getId(), materia.getNombre());
-            }
-            cargaCorrecta &= cargarEntregas(hoy, nombres);
-            cargaCorrecta &= cargarExamenes(ahora, nombres);
-        } catch (IOException excepcion) {
-            cargaCorrecta = false;
-            String mensaje = mensajeError("las materias", excepcion);
-            entregas.mostrarMensaje(mensaje);
-            examenes.mostrarMensaje(mensaje);
-        }
+        cargaCorrecta &= cargarCompromisos();
         revalidate();
         repaint();
         return cargaCorrecta;
     }
 
-    private boolean cargarEntregas(LocalDate hoy, Map<String, String> nombres) {
+    private boolean cargarCompromisos() {
+        int dias;
         try {
-            List<Tarea> tareas = agendaServicio.tareasProximas(hoy);
+            dias = configuracionArchivo.cargar().getDiasRecordatorios();
+        } catch (IOException excepcion) {
+            String mensaje = mensajeError("la configuración de próximos compromisos", excepcion);
+            entregas.mostrarMensaje(mensaje);
+            examenes.mostrarMensaje(mensaje);
+            // La recarga tras restaurar solo comprueba la lectura de los datos académicos.
+            return true;
+        }
+
+        LocalDateTime ahora = LocalDateTime.now();
+        LocalDate hoy = ahora.toLocalDate();
+        LocalDate hasta = agendaServicio.ultimoDiaPeriodo(hoy, dias);
+        String periodo = "Del " + hoy.format(FECHA) + " al " + hasta.format(FECHA)
+                + " (ambas fechas incluidas).";
+        entregas.periodo.setText(periodo);
+        examenes.periodo.setText(periodo + " Desde la hora actual de hoy.");
+
+        Map<String, String> nombres = new HashMap<>();
+        try {
+            for (Materia materia : materiaServicio.listar()) {
+                nombres.put(materia.getId(), materia.getNombre());
+            }
+        } catch (IOException excepcion) {
+            String mensaje = mensajeError("las materias", excepcion);
+            entregas.mostrarMensaje(mensaje);
+            examenes.mostrarMensaje(mensaje);
+            return false;
+        }
+        boolean entregasCargadas = cargarEntregas(hoy, dias, nombres);
+        boolean examenesCargados = cargarExamenes(ahora, dias, nombres);
+        return entregasCargadas && examenesCargados;
+    }
+
+    private boolean cargarEntregas(LocalDate hoy, int dias, Map<String, String> nombres) {
+        try {
+            List<Tarea> tareas = agendaServicio.tareasProximas(hoy, dias);
             for (Tarea tarea : tareas.subList(0, Math.min(5, tareas.size()))) {
                 entregas.modelo.addRow(new Object[] {tarea.getTitulo(),
                     nombreMateria(nombres, tarea.getMateriaId()), tarea.getFechaEntrega().format(FECHA)});
             }
-            entregas.mostrarMensaje(tareas.isEmpty() ? "Esta semana está libre de entregas."
+            entregas.mostrarMensaje(tareas.isEmpty() ? "Sin entregas en este periodo."
                     : "Mostrando " + Math.min(5, tareas.size()) + " de " + tareas.size() + " entregas.");
             return true;
         } catch (IOException excepcion) {
@@ -188,15 +217,15 @@ public class PanelDashboard extends JPanel {
         }
     }
 
-    private boolean cargarExamenes(LocalDateTime ahora, Map<String, String> nombres) {
+    private boolean cargarExamenes(LocalDateTime ahora, int dias, Map<String, String> nombres) {
         try {
-            List<Examen> lista = agendaServicio.examenesProximos(ahora);
+            List<Examen> lista = agendaServicio.examenesProximos(ahora, dias);
             for (Examen examen : lista.subList(0, Math.min(5, lista.size()))) {
                 examenes.modelo.addRow(new Object[] {examen.getTitulo(),
                     nombreMateria(nombres, examen.getMateriaId()), examen.getFecha().format(FECHA),
                     examen.getHora().format(HORA)});
             }
-            examenes.mostrarMensaje(lista.isEmpty() ? "Esta semana está libre de exámenes."
+            examenes.mostrarMensaje(lista.isEmpty() ? "Sin exámenes en este periodo."
                     : "Mostrando " + Math.min(5, lista.size()) + " de " + lista.size() + " exámenes.");
             return true;
         } catch (IOException excepcion) {
@@ -276,6 +305,7 @@ public class PanelDashboard extends JPanel {
 
         void limpiar() {
             modelo.setRowCount(0);
+            periodo.setText("");
             mostrarMensaje("");
         }
 

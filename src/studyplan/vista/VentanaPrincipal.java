@@ -30,6 +30,7 @@ public class VentanaPrincipal extends JFrame {
     private PanelCalendario panelCalendario;
     private PanelRecordatorios panelRecordatorios;
     private PanelEstadisticas panelEstadisticas;
+    private PanelConfiguracion panelConfiguracion;
 
     public VentanaPrincipal() {
         super("StudyPlan — Organizador Académico");
@@ -115,6 +116,9 @@ public class VentanaPrincipal extends JFrame {
         if (seccion.equals("Exámenes")) {
             panelExamenes.recargar();
         }
+        if (seccion.equals("Configuración")) {
+            panelConfiguracion.recargar();
+        }
     }
 
     boolean recargarTrasRestaurar() {
@@ -164,7 +168,8 @@ public class VentanaPrincipal extends JFrame {
             return panelExamenes;
         }
         if (seccion.equals("Configuración")) {
-            return new PanelConfiguracion();
+            panelConfiguracion = new PanelConfiguracion();
+            return panelConfiguracion;
         }
         throw new IllegalArgumentException("Sección desconocida: " + seccion);
     }

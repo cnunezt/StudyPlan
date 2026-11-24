@@ -22,6 +22,7 @@ import javax.swing.table.DefaultTableModel;
 import studyplan.modelo.Examen;
 import studyplan.modelo.Materia;
 import studyplan.modelo.Tarea;
+import studyplan.persistencia.ConfiguracionArchivo;
 import studyplan.servicio.AgendaServicio;
 import studyplan.servicio.MateriaServicio;
 
@@ -34,6 +35,7 @@ public class PanelRecordatorios extends JPanel {
 
     private final AgendaServicio agendaServicio;
     private final MateriaServicio materiaServicio;
+    private final ConfiguracionArchivo configuracionArchivo;
     private final JTextArea intervalo = crearTexto(3);
     private final Seccion vencidas = new Seccion("Materia", "Título", "Fecha de entrega", "Prioridad");
     private final Seccion proximas = new Seccion("Materia", "Título", "Fecha de entrega", "Prioridad");
@@ -44,11 +46,20 @@ public class PanelRecordatorios extends JPanel {
     }
 
     public PanelRecordatorios(AgendaServicio agendaServicio, MateriaServicio materiaServicio) {
+        this(agendaServicio, materiaServicio, new ConfiguracionArchivo());
+    }
+
+    public PanelRecordatorios(AgendaServicio agendaServicio, MateriaServicio materiaServicio,
+            ConfiguracionArchivo configuracionArchivo) {
         if (agendaServicio == null || materiaServicio == null) {
             throw new IllegalArgumentException("Los servicios de agenda y materias son obligatorios.");
         }
+        if (configuracionArchivo == null) {
+            throw new IllegalArgumentException("El archivo de configuración es obligatorio.");
+        }
         this.agendaServicio = agendaServicio;
         this.materiaServicio = materiaServicio;
+        this.configuracionArchivo = configuracionArchivo;
         crearContenido();
     }
 
@@ -89,14 +100,10 @@ public class PanelRecordatorios extends JPanel {
         boolean cargaCorrecta = true;
         LocalDateTime ahora = LocalDateTime.now();
         LocalDate hoy = ahora.toLocalDate();
-        intervalo.setText("Actividades próximas: del " + hoy.format(FORMATO_FECHA)
-                + " al " + hoy.plusDays(6).format(FORMATO_FECHA) + " (ambos días incluidos).\n"
-                + "Exámenes desde las " + ahora.toLocalTime().format(DateTimeFormatter.ofPattern("HH:mm:ss"))
-                + " de hoy; tareas vencidas anteriores a hoy.");
-        intervalo.setCaretPosition(0);
         vencidas.limpiar();
         proximas.limpiar();
         examenes.limpiar();
+        Integer dias = cargarPeriodo(ahora);
 
         Map<String, String> nombres = new HashMap<>();
         try {
@@ -107,8 +114,10 @@ public class PanelRecordatorios extends JPanel {
             String mensaje = "No se pudieron leer las materias. Pulsa Actualizar para reintentar.\n"
                     + excepcion.getMessage();
             vencidas.mostrarMensaje(mensaje);
-            proximas.mostrarMensaje(mensaje);
-            examenes.mostrarMensaje(mensaje);
+            if (dias != null) {
+                proximas.mostrarMensaje(mensaje);
+                examenes.mostrarMensaje(mensaje);
+            }
             return false;
         }
 
@@ -118,14 +127,18 @@ public class PanelRecordatorios extends JPanel {
             cargaCorrecta = false;
             vencidas.mostrarError("las tareas vencidas", excepcion);
         }
+        if (dias == null) {
+            // La recarga tras restaurar solo comprueba la lectura de los datos académicos.
+            return cargaCorrecta;
+        }
         try {
-            mostrarTareas(proximas, agendaServicio.tareasProximas(hoy), nombres, "Sin tareas por entregar");
+            mostrarTareas(proximas, agendaServicio.tareasProximas(hoy, dias), nombres, "Sin tareas por entregar");
         } catch (IOException excepcion) {
             cargaCorrecta = false;
             proximas.mostrarError("las tareas por entregar", excepcion);
         }
         try {
-            List<Examen> lista = agendaServicio.examenesProximos(ahora);
+            List<Examen> lista = agendaServicio.examenesProximos(ahora, dias);
             for (Examen examen : lista) {
                 examenes.modelo.addRow(new Object[] {nombreMateria(nombres, examen.getMateriaId()),
                     examen.getTitulo(), examen.getFecha().format(FORMATO_FECHA), examen.getHora()});
@@ -136,6 +149,28 @@ public class PanelRecordatorios extends JPanel {
             examenes.mostrarError("los exámenes próximos", excepcion);
         }
         return cargaCorrecta;
+    }
+
+    private Integer cargarPeriodo(LocalDateTime ahora) {
+        try {
+            int dias = configuracionArchivo.cargar().getDiasRecordatorios();
+            LocalDate hoy = ahora.toLocalDate();
+            LocalDate hasta = agendaServicio.ultimoDiaPeriodo(hoy, dias);
+            intervalo.setText("Actividades próximas: del " + hoy.format(FORMATO_FECHA)
+                    + " al " + hasta.format(FORMATO_FECHA) + " (ambas fechas incluidas).\n"
+                    + "Exámenes desde las " + ahora.toLocalTime().format(DateTimeFormatter.ofPattern("HH:mm:ss"))
+                    + " de hoy. Las tareas vencidas son anteriores a hoy.");
+            intervalo.setCaretPosition(0);
+            return dias;
+        } catch (IOException excepcion) {
+            String mensaje = "No se pudo leer la configuración. Pulsa Actualizar para reintentar.";
+            intervalo.setText(mensaje);
+            intervalo.setCaretPosition(0);
+            String detalle = mensaje + "\n" + excepcion.getMessage();
+            proximas.mostrarMensaje(detalle);
+            examenes.mostrarMensaje(detalle);
+            return null;
+        }
     }
 
     private void mostrarTareas(Seccion seccion, List<Tarea> tareas, Map<String, String> nombres,

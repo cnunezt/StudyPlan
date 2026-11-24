@@ -9,20 +9,28 @@ import java.awt.Window;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Path;
+import java.text.ParseException;
 import java.util.concurrent.ExecutionException;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JDialog;
 import javax.swing.JFileChooser;
+import javax.swing.JFormattedTextField;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JProgressBar;
 import javax.swing.JScrollPane;
+import javax.swing.JSpinner;
 import javax.swing.JTextArea;
+import javax.swing.SpinnerNumberModel;
 import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
+import javax.swing.text.DefaultFormatter;
+import javax.swing.text.DefaultFormatterFactory;
+import studyplan.modelo.Configuracion;
+import studyplan.persistencia.ConfiguracionArchivo;
 import studyplan.servicio.RespaldoServicio;
 import studyplan.servicio.RespaldoServicio.RestauracionConCambiosException;
 
@@ -34,6 +42,11 @@ public class PanelConfiguracion extends JPanel {
     private static final String EXITO = "Respaldo creado correctamente";
 
     private final RespaldoServicio respaldoServicio;
+    private final ConfiguracionArchivo configuracionArchivo;
+    private final JSpinner diasRecordatorios = new JSpinner(new SpinnerNumberModel(
+            Configuracion.DIAS_PREDETERMINADOS, Configuracion.DIAS_MINIMOS, Configuracion.DIAS_MAXIMOS, 1));
+    private final JButton botonGuardar = new JButton("Guardar configuración");
+    private final JTextArea estadoConfiguracion = crearTexto("", 3, 14);
     private final JButton botonCrear = new JButton("Crear respaldo");
     private final JButton botonRestaurar = new JButton("Restaurar respaldo");
     private boolean restauracionBloqueada;
@@ -43,10 +56,18 @@ public class PanelConfiguracion extends JPanel {
     }
 
     public PanelConfiguracion(RespaldoServicio respaldoServicio) {
+        this(respaldoServicio, new ConfiguracionArchivo());
+    }
+
+    public PanelConfiguracion(RespaldoServicio respaldoServicio, ConfiguracionArchivo configuracionArchivo) {
         if (respaldoServicio == null) {
             throw new IllegalArgumentException("El servicio de respaldos es obligatorio.");
         }
+        if (configuracionArchivo == null) {
+            throw new IllegalArgumentException("El archivo de configuración es obligatorio.");
+        }
         this.respaldoServicio = respaldoServicio;
+        this.configuracionArchivo = configuracionArchivo;
         crearContenido();
     }
 
@@ -60,13 +81,70 @@ public class PanelConfiguracion extends JPanel {
         titulo.setForeground(COLOR_TEXTO);
         add(titulo, BorderLayout.NORTH);
 
-        JTextArea explicacion = new JTextArea("El respaldo guarda tus materias, tareas y exámenes.");
-        explicacion.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 16));
-        explicacion.setForeground(COLOR_TEXTO);
-        explicacion.setOpaque(false);
-        explicacion.setEditable(false);
-        explicacion.setLineWrap(true);
-        explicacion.setWrapStyleWord(true);
+        JPanel tarjetas = new JPanel(new BorderLayout(0, 16));
+        tarjetas.setOpaque(false);
+        tarjetas.add(crearPreferencia(), BorderLayout.NORTH);
+        tarjetas.add(crearRespaldos(), BorderLayout.CENTER);
+        JPanel contenido = new JPanel(new BorderLayout());
+        contenido.setOpaque(false);
+        contenido.add(tarjetas, BorderLayout.NORTH);
+        JScrollPane desplazamiento = new JScrollPane(contenido);
+        desplazamiento.setBorder(BorderFactory.createEmptyBorder());
+        desplazamiento.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+        desplazamiento.getVerticalScrollBar().setUnitIncrement(16);
+        desplazamiento.getViewport().setOpaque(false);
+        desplazamiento.setOpaque(false);
+        add(desplazamiento, BorderLayout.CENTER);
+    }
+
+    private JPanel crearPreferencia() {
+        JSpinner.DefaultEditor editor = new JSpinner.DefaultEditor(diasRecordatorios);
+        diasRecordatorios.setEditor(editor);
+        JFormattedTextField campo = editor.getTextField();
+        campo.setEditable(true);
+        campo.setColumns(3);
+        campo.setHorizontalAlignment(JFormattedTextField.RIGHT);
+        campo.setFocusLostBehavior(JFormattedTextField.PERSIST);
+        campo.setFormatterFactory(new DefaultFormatterFactory(new DefaultFormatter() {
+            @Override
+            public Object stringToValue(String texto) throws ParseException {
+                try {
+                    return new Configuracion(Integer.parseInt(texto.trim())).getDiasRecordatorios();
+                } catch (IllegalArgumentException excepcion) {
+                    throw new ParseException("Introduce un número entero entre 1 y 30.", 0);
+                }
+            }
+        }));
+
+        JLabel etiqueta = new JLabel("Días para mostrar próximos compromisos");
+        etiqueta.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 16));
+        etiqueta.setForeground(COLOR_TEXTO);
+        etiqueta.setLabelFor(campo);
+        JPanel entrada = new JPanel(new BorderLayout(8, 0));
+        entrada.setOpaque(false);
+        entrada.add(etiqueta, BorderLayout.CENTER);
+        entrada.add(diasRecordatorios, BorderLayout.EAST);
+
+        botonGuardar.addActionListener(evento -> guardarConfiguracion());
+        JPanel acciones = new JPanel(new BorderLayout(0, 8));
+        acciones.setOpaque(false);
+        JPanel botones = new JPanel(new BorderLayout());
+        botones.setOpaque(false);
+        botones.add(botonGuardar, BorderLayout.WEST);
+        acciones.add(botones, BorderLayout.NORTH);
+        acciones.add(estadoConfiguracion, BorderLayout.CENTER);
+
+        JPanel tarjeta = crearTarjeta();
+        tarjeta.add(entrada, BorderLayout.NORTH);
+        tarjeta.add(crearTexto("Incluye hoy. Por ejemplo, 7 muestra hoy y los siguientes 6 días.", 2, 16),
+                BorderLayout.CENTER);
+        tarjeta.add(acciones, BorderLayout.SOUTH);
+        return tarjeta;
+    }
+
+    private JPanel crearRespaldos() {
+        JTextArea explicacion = crearTexto("El respaldo guarda tus materias, tareas y exámenes.\n"
+                + "El respaldo no incluye la preferencia de días.", 2, 16);
 
         botonCrear.addActionListener(evento -> solicitarCreacion());
         botonRestaurar.addActionListener(evento -> solicitarRestauracion());
@@ -83,16 +161,60 @@ public class PanelConfiguracion extends JPanel {
         acciones.setOpaque(false);
         acciones.add(botones, BorderLayout.WEST);
 
+        JPanel tarjeta = crearTarjeta();
+        tarjeta.add(explicacion, BorderLayout.CENTER);
+        tarjeta.add(acciones, BorderLayout.SOUTH);
+        return tarjeta;
+    }
+
+    private static JPanel crearTarjeta() {
         JPanel tarjeta = new JPanel(new BorderLayout(0, 12));
         tarjeta.setBackground(Color.WHITE);
         tarjeta.setBorder(BorderFactory.createEmptyBorder(16, 16, 16, 16));
-        tarjeta.add(explicacion, BorderLayout.CENTER);
-        tarjeta.add(acciones, BorderLayout.SOUTH);
+        return tarjeta;
+    }
 
-        JPanel contenido = new JPanel(new BorderLayout());
-        contenido.setOpaque(false);
-        contenido.add(tarjeta, BorderLayout.NORTH);
-        add(contenido, BorderLayout.CENTER);
+    private static JTextArea crearTexto(String contenido, int filas, int tamano) {
+        JTextArea texto = new JTextArea(contenido, filas, 20);
+        texto.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, tamano));
+        texto.setForeground(COLOR_TEXTO);
+        texto.setOpaque(false);
+        texto.setEditable(false);
+        texto.setLineWrap(true);
+        texto.setWrapStyleWord(true);
+        return texto;
+    }
+
+    public void recargar() {
+        JFormattedTextField campo = ((JSpinner.DefaultEditor) diasRecordatorios.getEditor()).getTextField();
+        try {
+            int dias = configuracionArchivo.cargar().getDiasRecordatorios();
+            diasRecordatorios.setValue(dias);
+            campo.setValue(dias);
+            diasRecordatorios.setEnabled(true);
+            botonGuardar.setEnabled(true);
+            estadoConfiguracion.setText("");
+        } catch (IOException excepcion) {
+            campo.setText("");
+            diasRecordatorios.setEnabled(false);
+            botonGuardar.setEnabled(false);
+            estadoConfiguracion.setText("No se pudo leer la configuración. " + excepcion.getMessage());
+        }
+        estadoConfiguracion.setCaretPosition(0);
+    }
+
+    private void guardarConfiguracion() {
+        try {
+            diasRecordatorios.commitEdit();
+            int dias = (Integer) diasRecordatorios.getValue();
+            configuracionArchivo.guardar(new Configuracion(dias));
+            estadoConfiguracion.setText("Configuración guardada correctamente.");
+        } catch (ParseException excepcion) {
+            estadoConfiguracion.setText(excepcion.getMessage());
+        } catch (IOException excepcion) {
+            estadoConfiguracion.setText("No se pudo guardar la configuración. " + excepcion.getMessage());
+        }
+        estadoConfiguracion.setCaretPosition(0);
     }
 
     private void solicitarCreacion() {
