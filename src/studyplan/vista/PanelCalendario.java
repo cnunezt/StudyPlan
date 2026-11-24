@@ -10,10 +10,12 @@ import java.io.IOException;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JLabel;
@@ -24,6 +26,7 @@ import javax.swing.JTabbedPane;
 import javax.swing.JTable;
 import javax.swing.JTextArea;
 import javax.swing.SwingConstants;
+import javax.swing.border.Border;
 import javax.swing.table.DefaultTableModel;
 import studyplan.modelo.Examen;
 import studyplan.modelo.Materia;
@@ -36,6 +39,8 @@ public class PanelCalendario extends JPanel {
     private static final Color COLOR_FONDO = new Color(244, 247, 251);
     private static final Color COLOR_TEXTO = new Color(35, 50, 70);
     private static final Color COLOR_SELECCION = new Color(45, 85, 135);
+    private static final Color COLOR_PENDIENTE = new Color(255, 235, 186);
+    private static final Color COLOR_HOY = new Color(20, 108, 99);
     private static final Font FUENTE = new Font(Font.SANS_SERIF, Font.PLAIN, 16);
     private static final Locale ESPANOL = Locale.forLanguageTag("es-MX");
     private static final DateTimeFormatter FORMATO_MES =
@@ -47,6 +52,7 @@ public class PanelCalendario extends JPanel {
     private final MateriaServicio materiaServicio;
     private final JLabel etiquetaMes = new JLabel("", SwingConstants.CENTER);
     private final JLabel etiquetaFecha = new JLabel();
+    private final JLabel leyenda = new JLabel("● Día con pendientes");
     private final JPanel cuadricula = new JPanel(new GridLayout(7, 7, 4, 4));
     private final JTextArea estado = new JTextArea(2, 20);
     private final DefaultTableModel modeloTareas = crearModelo(
@@ -101,8 +107,11 @@ public class PanelCalendario extends JPanel {
         calendario.add(navegacion, BorderLayout.NORTH);
         cuadricula.setOpaque(false);
         calendario.add(cuadricula, BorderLayout.CENTER);
-        calendario.setMinimumSize(new Dimension(0, 250));
-        calendario.setPreferredSize(new Dimension(0, 300));
+        leyenda.setFont(FUENTE.deriveFont(13f));
+        leyenda.setForeground(COLOR_TEXTO);
+        calendario.add(leyenda, BorderLayout.SOUTH);
+        calendario.setMinimumSize(new Dimension(0, 275));
+        calendario.setPreferredSize(new Dimension(0, 325));
 
         JPanel actividades = new JPanel(new BorderLayout(0, 8));
         actividades.setOpaque(false);
@@ -168,8 +177,9 @@ public class PanelCalendario extends JPanel {
         recargar();
     }
 
-    private void mostrarMes() {
+    private void mostrarMes(Set<LocalDate> diasConPendientes) {
         YearMonth mes = YearMonth.from(fechaSeleccionada);
+        LocalDate hoy = LocalDate.now();
         etiquetaMes.setText(mes.format(FORMATO_MES));
         cuadricula.removeAll();
         for (String dia : new String[] {"Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"}) {
@@ -186,33 +196,51 @@ public class PanelCalendario extends JPanel {
                 cuadricula.add(new JLabel());
             } else {
                 LocalDate fecha = mes.atDay(dia);
-                JButton boton = crearBoton(String.valueOf(dia), () -> seleccionarFecha(fecha));
-                boton.setMargin(new Insets(2, 2, 2, 2));
-                boolean seleccionado = fecha.equals(fechaSeleccionada);
-                boton.setBackground(seleccionado ? COLOR_SELECCION : COLOR_FONDO);
-                boton.setForeground(seleccionado ? Color.WHITE : COLOR_TEXTO);
-                boton.setOpaque(true);
-                boton.setToolTipText(fecha.format(FORMATO_FECHA));
-                cuadricula.add(boton);
+                cuadricula.add(crearBotonDia(fecha, hoy, diasConPendientes.contains(fecha)));
             }
         }
         cuadricula.revalidate();
         cuadricula.repaint();
     }
 
+    private JButton crearBotonDia(LocalDate fecha, LocalDate hoy, boolean pendiente) {
+        String texto = String.valueOf(fecha.getDayOfMonth());
+        JButton boton = crearBoton(pendiente ? texto + " ●" : texto, () -> seleccionarFecha(fecha));
+        boton.setMargin(new Insets(2, 2, 2, 2));
+        boolean seleccionado = fecha.equals(fechaSeleccionada);
+        boolean fondoAzul = seleccionado && !pendiente;
+        boton.setBackground(pendiente ? COLOR_PENDIENTE : fondoAzul ? COLOR_SELECCION : COLOR_FONDO);
+        boton.setForeground(fondoAzul ? Color.WHITE : COLOR_TEXTO);
+        boton.setOpaque(true);
+        boton.setToolTipText(fecha.format(FORMATO_FECHA) + (pendiente ? " · Día con pendientes" : ""));
+
+        if (fecha.equals(hoy)) {
+            boton.setFont(boton.getFont().deriveFont(Font.BOLD));
+            Border bordeHoy = BorderFactory.createLineBorder(fondoAzul ? Color.WHITE : COLOR_HOY);
+            boton.setBorder(bordeHoy);
+        }
+        if (seleccionado) {
+            Border bordeSeleccion = BorderFactory.createLineBorder(COLOR_SELECCION, 2);
+            boton.setBorder(BorderFactory.createCompoundBorder(bordeSeleccion, boton.getBorder()));
+        }
+        return boton;
+    }
+
     public void recargar() {
         if (fechaSeleccionada == null) {
             fechaSeleccionada = LocalDate.now();
         }
-        mostrarMes();
         etiquetaFecha.setText(fechaSeleccionada.format(FORMATO_FECHA));
         // Borrar antes de leer evita mostrar actividades de otra fecha si hay un error.
         modeloTareas.setRowCount(0);
         modeloExamenes.setRowCount(0);
         try {
             List<Materia> materias = materiaServicio.listar();
-            List<Tarea> tareas = agendaServicio.tareasDelDia(fechaSeleccionada);
-            List<Examen> examenes = agendaServicio.examenesDelDia(fechaSeleccionada);
+            AgendaServicio.ConsultaMes consulta = agendaServicio.consultarMes(fechaSeleccionada);
+            List<Tarea> tareas = consulta.getTareasDelDia();
+            List<Examen> examenes = consulta.getExamenesDelDia();
+            mostrarMes(consulta.getDiasConPendientes());
+            leyenda.setText("● Día con pendientes");
             Map<String, String> nombres = new HashMap<>();
             for (Materia materia : materias) {
                 nombres.put(materia.getId(), materia.getNombre());
@@ -230,7 +258,9 @@ public class PanelCalendario extends JPanel {
                     ? "Sin actividades para este día"
                     : tareas.size() + " tareas y " + examenes.size() + " exámenes.");
         } catch (IOException excepcion) {
-            estado.setText("No se pudieron cargar las actividades. Usa Reintentar.\n"
+            mostrarMes(Collections.emptySet());
+            leyenda.setText("Marcas de pendientes no disponibles.");
+            estado.setText("No se pudo actualizar el calendario. Usa Reintentar.\n"
                     + excepcion.getMessage());
         }
         estado.setCaretPosition(0);
