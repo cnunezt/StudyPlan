@@ -3,22 +3,37 @@ package studyplan.servicio;
 import java.io.IOException;
 import java.util.List;
 import java.util.UUID;
+import studyplan.modelo.Examen;
 import studyplan.modelo.Materia;
+import studyplan.modelo.Tarea;
+import studyplan.persistencia.ExamenArchivo;
 import studyplan.persistencia.MateriaArchivo;
+import studyplan.persistencia.TareaArchivo;
 
 public class MateriaServicio {
 
     private final MateriaArchivo archivo;
+    private final TareaArchivo tareaArchivo;
+    private final ExamenArchivo examenArchivo;
 
     public MateriaServicio() {
         this(new MateriaArchivo());
     }
 
     public MateriaServicio(MateriaArchivo archivo) {
+        this(archivo, new TareaArchivo(), new ExamenArchivo());
+    }
+
+    public MateriaServicio(MateriaArchivo archivo, TareaArchivo tareaArchivo, ExamenArchivo examenArchivo) {
         if (archivo == null) {
             throw new IllegalArgumentException("El archivo de materias no puede ser null.");
         }
+        if (tareaArchivo == null || examenArchivo == null) {
+            throw new IllegalArgumentException("Los archivos de tareas y exámenes son obligatorios.");
+        }
         this.archivo = archivo;
+        this.tareaArchivo = tareaArchivo;
+        this.examenArchivo = examenArchivo;
     }
 
     public List<Materia> listar() throws IOException {
@@ -52,6 +67,24 @@ public class MateriaServicio {
         materia.setDescripcion(descripcion == null ? "" : descripcion);
         archivo.guardar(materias);
         return materia;
+    }
+
+    public void eliminar(String id) throws IOException {
+        validarId(id);
+        List<Materia> materias = archivo.cargar();
+        Materia materia = buscarEnLista(materias, id);
+        for (Tarea tarea : tareaArchivo.cargar()) {
+            if (id.equals(tarea.getMateriaId())) {
+                throw new IllegalArgumentException("No se puede eliminar la materia porque tiene tareas asociadas.");
+            }
+        }
+        for (Examen examen : examenArchivo.cargar()) {
+            if (id.equals(examen.getMateriaId())) {
+                throw new IllegalArgumentException("No se puede eliminar la materia porque tiene exámenes asociados.");
+            }
+        }
+        materias.remove(materia);
+        archivo.guardar(materias);
     }
 
     private String validarNombre(String nombre) {
