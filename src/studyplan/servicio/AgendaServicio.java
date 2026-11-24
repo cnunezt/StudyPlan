@@ -10,6 +10,7 @@ import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import studyplan.modelo.Configuracion;
 import studyplan.modelo.EstadoTarea;
 import studyplan.modelo.Examen;
 import studyplan.modelo.Tarea;
@@ -99,8 +100,11 @@ public class AgendaServicio {
     }
 
     public List<Tarea> tareasProximas(LocalDate hoy) throws IOException {
-        validarFecha(hoy);
-        LocalDate hasta = hoy.plusDays(6);
+        return tareasProximas(hoy, Configuracion.DIAS_PREDETERMINADOS);
+    }
+
+    public List<Tarea> tareasProximas(LocalDate hoy, int diasRecordatorios) throws IOException {
+        LocalDate hasta = ultimoDiaPeriodo(hoy, diasRecordatorios);
         List<Tarea> tareas = new ArrayList<>();
         for (Tarea tarea : tareaServicio.listar()) {
             LocalDate entrega = tarea.getFechaEntrega();
@@ -113,10 +117,14 @@ public class AgendaServicio {
     }
 
     public List<Examen> examenesProximos(LocalDateTime ahora) throws IOException {
+        return examenesProximos(ahora, Configuracion.DIAS_PREDETERMINADOS);
+    }
+
+    public List<Examen> examenesProximos(LocalDateTime ahora, int diasRecordatorios) throws IOException {
         if (ahora == null) {
             throw new IllegalArgumentException("La fecha y hora de consulta son obligatorias.");
         }
-        LocalDateTime hasta = ahora.toLocalDate().plusDays(6).atTime(LocalTime.MAX);
+        LocalDateTime hasta = ultimoDiaPeriodo(ahora.toLocalDate(), diasRecordatorios).atTime(LocalTime.MAX);
         List<Examen> examenes = new ArrayList<>();
         for (Examen examen : examenServicio.listar()) {
             LocalDateTime inicio = examen.getFecha().atTime(examen.getHora());
@@ -126,6 +134,14 @@ public class AgendaServicio {
         }
         examenes.sort(Comparator.comparing(Examen::getFecha).thenComparing(Examen::getHora));
         return examenes;
+    }
+
+    public LocalDate ultimoDiaPeriodo(LocalDate hoy, int diasRecordatorios) {
+        validarFecha(hoy);
+        if (diasRecordatorios < Configuracion.DIAS_MINIMOS || diasRecordatorios > Configuracion.DIAS_MAXIMOS) {
+            throw new IllegalArgumentException("diasRecordatorios debe estar entre 1 y 30.");
+        }
+        return hoy.plusDays(diasRecordatorios - 1);
     }
 
     private boolean estaActiva(Tarea tarea) {
