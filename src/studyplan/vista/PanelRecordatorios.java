@@ -82,6 +82,11 @@ public class PanelRecordatorios extends JPanel {
     }
 
     public void recargar() {
+        cargarDatos();
+    }
+
+    boolean cargarDatos() {
+        boolean cargaCorrecta = true;
         LocalDateTime ahora = LocalDateTime.now();
         LocalDate hoy = ahora.toLocalDate();
         intervalo.setText("Actividades próximas: del " + hoy.format(FORMATO_FECHA)
@@ -104,17 +109,19 @@ public class PanelRecordatorios extends JPanel {
             vencidas.mostrarMensaje(mensaje);
             proximas.mostrarMensaje(mensaje);
             examenes.mostrarMensaje(mensaje);
-            return;
+            return false;
         }
 
         try {
             mostrarTareas(vencidas, agendaServicio.tareasVencidas(hoy), nombres, "Sin tareas vencidas");
         } catch (IOException excepcion) {
+            cargaCorrecta = false;
             vencidas.mostrarError("las tareas vencidas", excepcion);
         }
         try {
             mostrarTareas(proximas, agendaServicio.tareasProximas(hoy), nombres, "Sin tareas por entregar");
         } catch (IOException excepcion) {
+            cargaCorrecta = false;
             proximas.mostrarError("las tareas por entregar", excepcion);
         }
         try {
@@ -125,8 +132,10 @@ public class PanelRecordatorios extends JPanel {
             }
             examenes.mostrarMensaje(lista.isEmpty() ? "Sin exámenes próximos" : lista.size() + " exámenes próximos.");
         } catch (IOException excepcion) {
+            cargaCorrecta = false;
             examenes.mostrarError("los exámenes próximos", excepcion);
         }
+        return cargaCorrecta;
     }
 
     private void mostrarTareas(Seccion seccion, List<Tarea> tareas, Map<String, String> nombres,

@@ -24,6 +24,7 @@ public class VentanaPrincipal extends JFrame {
     private final JPanel contenido = new JPanel(distribucion);
     private JButton botonSeleccionado;
     private PanelDashboard panelDashboard;
+    private PanelMaterias panelMaterias;
     private PanelTareas panelTareas;
     private PanelExamenes panelExamenes;
     private PanelCalendario panelCalendario;
@@ -116,6 +117,23 @@ public class VentanaPrincipal extends JFrame {
         }
     }
 
+    boolean recargarTrasRestaurar() {
+        boolean actualizada = panelMaterias.recargarTrasRestaurar();
+        actualizada &= panelTareas.recargarTrasRestaurar();
+        actualizada &= panelExamenes.recargarTrasRestaurar();
+        actualizada &= panelCalendario.cargarDatos();
+        actualizada &= panelRecordatorios.cargarDatos();
+        actualizada &= panelEstadisticas.cargarDatos();
+        actualizada &= panelDashboard.cargarDatos();
+        return actualizada;
+    }
+
+    void bloquearEdicion() {
+        panelMaterias.bloquearEdicion();
+        panelTareas.bloquearEdicion();
+        panelExamenes.bloquearEdicion();
+    }
+
     private JPanel crearPanel(String seccion) {
         if (seccion.equals("Inicio")) {
             panelDashboard = new PanelDashboard();
@@ -134,7 +152,8 @@ public class VentanaPrincipal extends JFrame {
             return panelCalendario;
         }
         if (seccion.equals("Materias")) {
-            return new PanelMaterias();
+            panelMaterias = new PanelMaterias();
+            return panelMaterias;
         }
         if (seccion.equals("Tareas")) {
             panelTareas = new PanelTareas();
