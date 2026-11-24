@@ -69,6 +69,14 @@ public class ExamenServicio {
         return examen;
     }
 
+    public void eliminar(String id) throws IOException {
+        validarId(id);
+        List<Examen> examenes = archivo.cargar();
+        Examen examen = buscarEnLista(examenes, id);
+        examenes.remove(examen);
+        archivo.guardar(examenes);
+    }
+
     private String validarTitulo(String titulo) {
         if (titulo == null || titulo.trim().isEmpty()) {
             throw new IllegalArgumentException("El título del examen es obligatorio.");
