@@ -28,7 +28,7 @@ import studyplan.servicio.MateriaServicio;
 public class PanelMaterias extends JPanel {
 
     private enum Operacion {
-        CARGA, GUARDADO, ELIMINACION
+        CARGA, GUARDADO, ELIMINACION, RESTAURACION
     }
 
     private static final Color COLOR_FONDO = new Color(244, 247, 251);
@@ -56,6 +56,7 @@ public class PanelMaterias extends JPanel {
     private List<Materia> materias = new ArrayList<>();
     private String idSeleccionado;
     private boolean cargaValida;
+    private boolean edicionBloqueada;
 
     public PanelMaterias() {
         this(new MateriaServicio());
@@ -178,7 +179,7 @@ public class PanelMaterias extends JPanel {
     }
 
     private void guardar(boolean actualizar) {
-        if (!cargaValida || (actualizar && idSeleccionado == null)) {
+        if (edicionBloqueada || !cargaValida || (actualizar && idSeleccionado == null)) {
             return;
         }
         try {
@@ -207,7 +208,7 @@ public class PanelMaterias extends JPanel {
 
     private void eliminar() {
         int fila = tabla.getSelectedRow();
-        if (!cargaValida || fila < 0 || idSeleccionado == null) {
+        if (edicionBloqueada || !cargaValida || fila < 0 || idSeleccionado == null) {
             return;
         }
         Materia materia = materias.get(tabla.convertRowIndexToModel(fila));
@@ -230,7 +231,20 @@ public class PanelMaterias extends JPanel {
         recargar(Operacion.ELIMINACION);
     }
 
-    private void recargar(Operacion operacion) {
+    boolean recargarTrasRestaurar() {
+        limpiar();
+        return recargar(Operacion.RESTAURACION);
+    }
+
+    void bloquearEdicion() {
+        edicionBloqueada = true;
+        campoNombre.setEditable(false);
+        campoProfesor.setEditable(false);
+        campoDescripcion.setEditable(false);
+        limpiar();
+    }
+
+    private boolean recargar(Operacion operacion) {
         try {
             List<Materia> cargadas = servicio.listar();
             tabla.clearSelection();
@@ -250,13 +264,17 @@ public class PanelMaterias extends JPanel {
                 estado.setText(operacion == Operacion.GUARDADO ? "Materia guardada. Lista actualizada."
                         : "Lista actualizada: " + materias.size() + " materias.");
             }
+            return true;
         } catch (IOException excepcion) {
             cargaValida = false;
             tabla.setEnabled(false);
             tabla.clearSelection();
             idSeleccionado = null;
             actualizarBotones();
-            if (operacion == Operacion.ELIMINACION) {
+            if (operacion == Operacion.RESTAURACION) {
+                modeloTabla.setRowCount(0);
+                estado.setText("No se pudo actualizar la lista. Reinicia StudyPlan.");
+            } else if (operacion == Operacion.ELIMINACION) {
                 limpiar();
                 estado.setText("Materia eliminada. Recarga pendiente; usa Recargar.");
                 mostrarError("Materia eliminada", "La materia se eliminó, pero no se pudo actualizar la vista.\n"
@@ -273,6 +291,7 @@ public class PanelMaterias extends JPanel {
                         + "Agregar, Actualizar y Eliminar estarán bloqueados hasta recargar correctamente.\n"
                         + excepcion.getMessage());
             }
+            return false;
         }
     }
 
@@ -286,9 +305,10 @@ public class PanelMaterias extends JPanel {
     }
 
     private void actualizarBotones() {
-        botonAgregar.setEnabled(cargaValida && idSeleccionado == null);
-        botonActualizar.setEnabled(cargaValida && idSeleccionado != null);
-        botonEliminar.setEnabled(cargaValida && idSeleccionado != null);
+        boolean puedeEditar = cargaValida && !edicionBloqueada;
+        botonAgregar.setEnabled(puedeEditar && idSeleccionado == null);
+        botonActualizar.setEnabled(puedeEditar && idSeleccionado != null);
+        botonEliminar.setEnabled(puedeEditar && idSeleccionado != null);
     }
 
     private void mostrarError(String titulo, String mensaje) {

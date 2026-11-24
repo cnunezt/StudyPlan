@@ -111,6 +111,11 @@ public class PanelEstadisticas extends JPanel {
     }
 
     public void recargar() {
+        cargarDatos();
+    }
+
+    boolean cargarDatos() {
+        boolean cargaCorrecta = true;
         resultados.setVisible(false);
         try {
             ResumenTareas resumen = estadisticaServicio.calcularResumen();
@@ -126,11 +131,13 @@ public class PanelEstadisticas extends JPanel {
             estado.setText(resumen.getTotal() == 0 ? "Sin tareas registradas" : "Estadísticas actualizadas.");
             resultados.setVisible(true);
         } catch (IOException excepcion) {
+            cargaCorrecta = false;
             estado.setText("No se pudieron cargar las estadísticas. Pulsa Actualizar para reintentar.\n"
                     + excepcion.getMessage());
         }
         estado.setCaretPosition(0);
         revalidate();
         repaint();
+        return cargaCorrecta;
     }
 }

@@ -125,6 +125,11 @@ public class PanelDashboard extends JPanel {
     }
 
     public void recargar() {
+        cargarDatos();
+    }
+
+    boolean cargarDatos() {
+        boolean cargaCorrecta = true;
         LocalDateTime ahora = LocalDateTime.now();
         LocalDate hoy = ahora.toLocalDate();
         String periodo = "Del " + hoy.format(FECHA) + " al " + hoy.plusDays(6).format(FECHA)
@@ -144,6 +149,7 @@ public class PanelDashboard extends JPanel {
             estadoAvance.setText(resumen.getTotal() == 0 ? "Aún no hay tareas registradas." : "Avance actualizado.");
             avance.setVisible(true);
         } catch (IOException excepcion) {
+            cargaCorrecta = false;
             estadoAvance.setText(mensajeError("el avance de tareas", excepcion));
         }
         estadoAvance.setCaretPosition(0);
@@ -153,18 +159,20 @@ public class PanelDashboard extends JPanel {
             for (Materia materia : materiaServicio.listar()) {
                 nombres.put(materia.getId(), materia.getNombre());
             }
-            cargarEntregas(hoy, nombres);
-            cargarExamenes(ahora, nombres);
+            cargaCorrecta &= cargarEntregas(hoy, nombres);
+            cargaCorrecta &= cargarExamenes(ahora, nombres);
         } catch (IOException excepcion) {
+            cargaCorrecta = false;
             String mensaje = mensajeError("las materias", excepcion);
             entregas.mostrarMensaje(mensaje);
             examenes.mostrarMensaje(mensaje);
         }
         revalidate();
         repaint();
+        return cargaCorrecta;
     }
 
-    private void cargarEntregas(LocalDate hoy, Map<String, String> nombres) {
+    private boolean cargarEntregas(LocalDate hoy, Map<String, String> nombres) {
         try {
             List<Tarea> tareas = agendaServicio.tareasProximas(hoy);
             for (Tarea tarea : tareas.subList(0, Math.min(5, tareas.size()))) {
@@ -173,12 +181,14 @@ public class PanelDashboard extends JPanel {
             }
             entregas.mostrarMensaje(tareas.isEmpty() ? "Esta semana está libre de entregas."
                     : "Mostrando " + Math.min(5, tareas.size()) + " de " + tareas.size() + " entregas.");
+            return true;
         } catch (IOException excepcion) {
             entregas.mostrarMensaje(mensajeError("las próximas entregas", excepcion));
+            return false;
         }
     }
 
-    private void cargarExamenes(LocalDateTime ahora, Map<String, String> nombres) {
+    private boolean cargarExamenes(LocalDateTime ahora, Map<String, String> nombres) {
         try {
             List<Examen> lista = agendaServicio.examenesProximos(ahora);
             for (Examen examen : lista.subList(0, Math.min(5, lista.size()))) {
@@ -188,8 +198,10 @@ public class PanelDashboard extends JPanel {
             }
             examenes.mostrarMensaje(lista.isEmpty() ? "Esta semana está libre de exámenes."
                     : "Mostrando " + Math.min(5, lista.size()) + " de " + lista.size() + " exámenes.");
+            return true;
         } catch (IOException excepcion) {
             examenes.mostrarMensaje(mensajeError("los próximos exámenes", excepcion));
+            return false;
         }
     }
 

@@ -35,7 +35,7 @@ import studyplan.servicio.MateriaServicio;
 public class PanelExamenes extends JPanel {
 
     private enum Operacion {
-        CARGA, GUARDADO, ELIMINACION
+        CARGA, GUARDADO, ELIMINACION, RESTAURACION
     }
 
     private static final Color COLOR_FONDO = new Color(244, 247, 251);
@@ -68,6 +68,7 @@ public class PanelExamenes extends JPanel {
     private List<Examen> examenes = new ArrayList<>();
     private String idSeleccionado;
     private boolean cargaValida;
+    private boolean edicionBloqueada;
 
     public PanelExamenes() {
         this(new ExamenServicio(), new MateriaServicio());
@@ -236,7 +237,7 @@ public class PanelExamenes extends JPanel {
     }
 
     private void guardar(boolean actualizar) {
-        if (!cargaValida || (actualizar && idSeleccionado == null)
+        if (edicionBloqueada || !cargaValida || (actualizar && idSeleccionado == null)
                 || (!actualizar && idSeleccionado != null)) {
             return;
         }
@@ -284,7 +285,7 @@ public class PanelExamenes extends JPanel {
 
     private void eliminar() {
         int fila = tabla.getSelectedRow();
-        if (!cargaValida || fila < 0 || idSeleccionado == null) {
+        if (edicionBloqueada || !cargaValida || fila < 0 || idSeleccionado == null) {
             return;
         }
         Examen examen = examenes.get(tabla.convertRowIndexToModel(fila));
@@ -312,7 +313,22 @@ public class PanelExamenes extends JPanel {
         recargar(Operacion.CARGA);
     }
 
-    private void recargar(Operacion operacion) {
+    boolean recargarTrasRestaurar() {
+        limpiar();
+        return recargar(Operacion.RESTAURACION);
+    }
+
+    void bloquearEdicion() {
+        edicionBloqueada = true;
+        campoTitulo.setEditable(false);
+        campoTemas.setEditable(false);
+        campoFecha.setEditable(false);
+        campoHora.setEditable(false);
+        campoMateria.setEnabled(false);
+        limpiar();
+    }
+
+    private boolean recargar(Operacion operacion) {
         try {
             // Cargar ambas listas antes de modificar el contenido visible.
             List<Materia> materiasCargadas = materiaServicio.listar();
@@ -339,11 +355,16 @@ public class PanelExamenes extends JPanel {
                         : operacion == Operacion.GUARDADO ? "Examen guardado. Lista actualizada."
                         : "Lista actualizada: " + examenes.size() + " exámenes.");
             }
+            return true;
         } catch (IOException excepcion) {
             cargaValida = false;
             tabla.setEnabled(false);
             actualizarBotones();
-            if (operacion == Operacion.ELIMINACION) {
+            if (operacion == Operacion.RESTAURACION) {
+                modeloTabla.setRowCount(0);
+                campoMateria.removeAllItems();
+                estado.setText("No se pudo actualizar la lista. Reinicia StudyPlan.");
+            } else if (operacion == Operacion.ELIMINACION) {
                 estado.setText("Examen eliminado. Recarga pendiente; usa Recargar.");
                 mostrarError("Examen eliminado", "El examen se eliminó, pero no se pudo actualizar la vista.\n"
                         + "Usa Recargar para actualizar la lista.\n" + excepcion.getMessage());
@@ -357,6 +378,7 @@ public class PanelExamenes extends JPanel {
                 mostrarError("Error al cargar", "No se pudieron cargar las materias o exámenes.\n"
                         + "Usa Recargar para habilitar el guardado.\n" + excepcion.getMessage());
             }
+            return false;
         }
     }
 
@@ -373,10 +395,11 @@ public class PanelExamenes extends JPanel {
     }
 
     private void actualizarBotones() {
-        botonAgregar.setEnabled(cargaValida && !materias.isEmpty() && idSeleccionado == null);
-        botonActualizar.setEnabled(cargaValida && idSeleccionado != null);
-        botonEliminar.setEnabled(cargaValida && idSeleccionado != null);
-        campoRealizado.setEnabled(idSeleccionado != null);
+        boolean puedeEditar = cargaValida && !edicionBloqueada;
+        botonAgregar.setEnabled(puedeEditar && !materias.isEmpty() && idSeleccionado == null);
+        botonActualizar.setEnabled(puedeEditar && idSeleccionado != null);
+        botonEliminar.setEnabled(puedeEditar && idSeleccionado != null);
+        campoRealizado.setEnabled(puedeEditar && idSeleccionado != null);
     }
 
     private void mostrarError(String titulo, String mensaje) {

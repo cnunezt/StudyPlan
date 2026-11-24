@@ -227,6 +227,10 @@ public class PanelCalendario extends JPanel {
     }
 
     public void recargar() {
+        cargarDatos();
+    }
+
+    boolean cargarDatos() {
         if (fechaSeleccionada == null) {
             fechaSeleccionada = LocalDate.now();
         }
@@ -262,8 +266,11 @@ public class PanelCalendario extends JPanel {
             leyenda.setText("Marcas de pendientes no disponibles.");
             estado.setText("No se pudo actualizar el calendario. Usa Reintentar.\n"
                     + excepcion.getMessage());
+            estado.setCaretPosition(0);
+            return false;
         }
         estado.setCaretPosition(0);
+        return true;
     }
 
     private String nombreMateria(Map<String, String> nombres, String id) {
