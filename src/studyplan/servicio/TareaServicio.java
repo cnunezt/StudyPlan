@@ -73,6 +73,14 @@ public class TareaServicio {
         return tarea;
     }
 
+    public void eliminar(String id) throws IOException {
+        validarId(id);
+        List<Tarea> tareas = archivo.cargar();
+        Tarea tarea = buscarEnLista(tareas, id);
+        tareas.remove(tarea);
+        archivo.guardar(tareas);
+    }
+
     private String validarTitulo(String titulo) {
         if (titulo == null || titulo.trim().isEmpty()) {
             throw new IllegalArgumentException("El título de la tarea es obligatorio.");
