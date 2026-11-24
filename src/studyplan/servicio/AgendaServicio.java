@@ -4,9 +4,12 @@ import java.io.IOException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import studyplan.modelo.EstadoTarea;
 import studyplan.modelo.Examen;
 import studyplan.modelo.Tarea;
@@ -52,6 +55,35 @@ public class AgendaServicio {
         }
         examenes.sort(Comparator.comparing(Examen::getHora));
         return examenes;
+    }
+
+    public ConsultaMes consultarMes(LocalDate fechaSeleccionada) throws IOException {
+        validarFecha(fechaSeleccionada);
+        YearMonth mes = YearMonth.from(fechaSeleccionada);
+        Set<LocalDate> diasConPendientes = new HashSet<>();
+        List<Tarea> tareasDelDia = new ArrayList<>();
+        List<Examen> examenesDelDia = new ArrayList<>();
+
+        for (Tarea tarea : tareaServicio.listar()) {
+            LocalDate fecha = tarea.getFechaEntrega();
+            if (fechaSeleccionada.equals(fecha)) {
+                tareasDelDia.add(tarea);
+            }
+            if (estaActiva(tarea) && mes.equals(YearMonth.from(fecha))) {
+                diasConPendientes.add(fecha);
+            }
+        }
+        for (Examen examen : examenServicio.listar()) {
+            LocalDate fecha = examen.getFecha();
+            if (fechaSeleccionada.equals(fecha)) {
+                examenesDelDia.add(examen);
+            }
+            if (!examen.isRealizado() && mes.equals(YearMonth.from(fecha))) {
+                diasConPendientes.add(fecha);
+            }
+        }
+        examenesDelDia.sort(Comparator.comparing(Examen::getHora));
+        return new ConsultaMes(diasConPendientes, tareasDelDia, examenesDelDia);
     }
 
     public List<Tarea> tareasVencidas(LocalDate hoy) throws IOException {
@@ -104,6 +136,32 @@ public class AgendaServicio {
     private void validarFecha(LocalDate fecha) {
         if (fecha == null) {
             throw new IllegalArgumentException("La fecha de consulta es obligatoria.");
+        }
+    }
+
+    public static final class ConsultaMes {
+
+        private final Set<LocalDate> diasConPendientes;
+        private final List<Tarea> tareasDelDia;
+        private final List<Examen> examenesDelDia;
+
+        private ConsultaMes(Set<LocalDate> diasConPendientes, List<Tarea> tareasDelDia,
+                List<Examen> examenesDelDia) {
+            this.diasConPendientes = diasConPendientes;
+            this.tareasDelDia = tareasDelDia;
+            this.examenesDelDia = examenesDelDia;
+        }
+
+        public Set<LocalDate> getDiasConPendientes() {
+            return diasConPendientes;
+        }
+
+        public List<Tarea> getTareasDelDia() {
+            return tareasDelDia;
+        }
+
+        public List<Examen> getExamenesDelDia() {
+            return examenesDelDia;
         }
     }
 }
