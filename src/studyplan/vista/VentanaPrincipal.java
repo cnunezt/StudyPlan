@@ -56,11 +56,11 @@ public class VentanaPrincipal extends JFrame {
         marca.setForeground(COLOR_BLANCO);
         menu.add(marca, BorderLayout.NORTH);
 
-        JPanel botones = new JPanel(new GridLayout(7, 1, 0, 10));
+        JPanel botones = new JPanel(new GridLayout(0, 1, 0, 10));
         botones.setOpaque(false);
         String[] secciones = {
             "Inicio", "Materias", "Tareas", "Exámenes",
-            "Calendario", "Recordatorios", "Estadísticas"
+            "Calendario", "Recordatorios", "Estadísticas", "Configuración"
         };
 
         for (String seccion : secciones) {
@@ -143,6 +143,9 @@ public class VentanaPrincipal extends JFrame {
         if (seccion.equals("Exámenes")) {
             panelExamenes = new PanelExamenes();
             return panelExamenes;
+        }
+        if (seccion.equals("Configuración")) {
+            return new PanelConfiguracion();
         }
         throw new IllegalArgumentException("Sección desconocida: " + seccion);
     }
