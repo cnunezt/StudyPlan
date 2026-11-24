@@ -27,6 +27,10 @@ import studyplan.servicio.MateriaServicio;
 
 public class PanelMaterias extends JPanel {
 
+    private enum Operacion {
+        CARGA, GUARDADO, ELIMINACION
+    }
+
     private static final Color COLOR_FONDO = new Color(244, 247, 251);
     private static final Color COLOR_TEXTO = new Color(35, 50, 70);
     private static final Font FUENTE = new Font(Font.SANS_SERIF, Font.PLAIN, 16);
@@ -37,6 +41,7 @@ public class PanelMaterias extends JPanel {
     private final JTextArea campoDescripcion = new JTextArea(3, 20);
     private final JButton botonAgregar = new JButton("Agregar");
     private final JButton botonActualizar = new JButton("Actualizar");
+    private final JButton botonEliminar = new JButton("Eliminar");
     private final JButton botonLimpiar = new JButton("Limpiar");
     private final JButton botonRecargar = new JButton("Recargar");
     private final JLabel estado = new JLabel("Materias pendientes de carga.");
@@ -63,7 +68,7 @@ public class PanelMaterias extends JPanel {
         this.servicio = servicio;
         crearContenido();
         conectarEventos();
-        recargar(false);
+        recargar(Operacion.CARGA);
     }
 
     private void crearContenido() {
@@ -76,9 +81,10 @@ public class PanelMaterias extends JPanel {
         add(titulo, BorderLayout.NORTH);
 
         JPanel formulario = crearFormulario();
-        JPanel botones = new JPanel(new GridLayout(1, 4, 8, 0));
+        JPanel botones = new JPanel(new GridLayout(1, 5, 8, 0));
         botones.setOpaque(false);
-        for (JButton boton : new JButton[] {botonAgregar, botonActualizar, botonLimpiar, botonRecargar}) {
+        for (JButton boton : new JButton[] {botonAgregar, botonActualizar, botonEliminar,
+                botonLimpiar, botonRecargar}) {
             boton.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 14));
             boton.setForeground(Color.WHITE);
             boton.setBackground(new Color(45, 85, 135));
@@ -147,8 +153,9 @@ public class PanelMaterias extends JPanel {
     private void conectarEventos() {
         botonAgregar.addActionListener(evento -> guardar(false));
         botonActualizar.addActionListener(evento -> guardar(true));
+        botonEliminar.addActionListener(evento -> eliminar());
         botonLimpiar.addActionListener(evento -> limpiar());
-        botonRecargar.addActionListener(evento -> recargar(false));
+        botonRecargar.addActionListener(evento -> recargar(Operacion.CARGA));
         tabla.getSelectionModel().addListSelectionListener(evento -> {
             if (!evento.getValueIsAdjusting()) {
                 seleccionarMateria();
@@ -195,10 +202,35 @@ public class PanelMaterias extends JPanel {
                     + excepcion.getMessage());
             return;
         }
-        recargar(true);
+        recargar(Operacion.GUARDADO);
     }
 
-    private void recargar(boolean guardadoRealizado) {
+    private void eliminar() {
+        int fila = tabla.getSelectedRow();
+        if (!cargaValida || fila < 0 || idSeleccionado == null) {
+            return;
+        }
+        Materia materia = materias.get(tabla.convertRowIndexToModel(fila));
+        int respuesta = JOptionPane.showConfirmDialog(this,
+                "¿Deseas eliminar la materia «" + materia.getNombre() + "»? Esta acción no se puede deshacer.",
+                "Eliminar materia", JOptionPane.YES_NO_CANCEL_OPTION, JOptionPane.WARNING_MESSAGE);
+        if (respuesta != JOptionPane.YES_OPTION) {
+            return;
+        }
+        try {
+            servicio.eliminar(materia.getId());
+        } catch (IllegalArgumentException excepcion) {
+            mostrarError("No se pudo eliminar la materia", excepcion.getMessage());
+            return;
+        } catch (IOException excepcion) {
+            mostrarError("Error al eliminar", "No se pudo eliminar la materia. El formulario se conserva.\n"
+                    + excepcion.getMessage());
+            return;
+        }
+        recargar(Operacion.ELIMINACION);
+    }
+
+    private void recargar(Operacion operacion) {
         try {
             List<Materia> cargadas = servicio.listar();
             tabla.clearSelection();
@@ -212,15 +244,24 @@ public class PanelMaterias extends JPanel {
             cargaValida = true;
             tabla.setEnabled(true);
             limpiar();
-            estado.setText(guardadoRealizado ? "Materia guardada. Lista actualizada."
-                    : "Lista actualizada: " + materias.size() + " materias.");
+            if (operacion == Operacion.ELIMINACION) {
+                estado.setText("Materia eliminada. Lista actualizada.");
+            } else {
+                estado.setText(operacion == Operacion.GUARDADO ? "Materia guardada. Lista actualizada."
+                        : "Lista actualizada: " + materias.size() + " materias.");
+            }
         } catch (IOException excepcion) {
             cargaValida = false;
             tabla.setEnabled(false);
             tabla.clearSelection();
             idSeleccionado = null;
             actualizarBotones();
-            if (guardadoRealizado) {
+            if (operacion == Operacion.ELIMINACION) {
+                limpiar();
+                estado.setText("Materia eliminada. Recarga pendiente; usa Recargar.");
+                mostrarError("Materia eliminada", "La materia se eliminó, pero no se pudo actualizar la vista.\n"
+                        + "Usa Recargar para actualizar la lista.\n" + excepcion.getMessage());
+            } else if (operacion == Operacion.GUARDADO) {
                 limpiar();
                 estado.setText("Materia guardada. Recarga pendiente; usa Recargar.");
                 mostrarError("Guardado realizado; error al recargar",
@@ -229,7 +270,7 @@ public class PanelMaterias extends JPanel {
             } else {
                 estado.setText("Carga fallida. Lista sin verificar; usa Recargar.");
                 mostrarError("Error al cargar", "No se pudo cargar la lista de materias.\n"
-                        + "Agregar y Actualizar estarán bloqueados hasta recargar correctamente.\n"
+                        + "Agregar, Actualizar y Eliminar estarán bloqueados hasta recargar correctamente.\n"
                         + excepcion.getMessage());
             }
         }
@@ -247,6 +288,7 @@ public class PanelMaterias extends JPanel {
     private void actualizarBotones() {
         botonAgregar.setEnabled(cargaValida && idSeleccionado == null);
         botonActualizar.setEnabled(cargaValida && idSeleccionado != null);
+        botonEliminar.setEnabled(cargaValida && idSeleccionado != null);
     }
 
     private void mostrarError(String titulo, String mensaje) {
