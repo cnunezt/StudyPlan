@@ -41,7 +41,7 @@ public class PanelCalendario extends JPanel {
     private static final Color COLOR_SELECCION = new Color(45, 85, 135);
     private static final Color COLOR_PENDIENTE = new Color(255, 235, 186);
     private static final Color COLOR_HOY = new Color(20, 108, 99);
-    private static final Font FUENTE = new Font(Font.SANS_SERIF, Font.PLAIN, 16);
+    private static final Font FUENTE = Estilos.fuente(Font.PLAIN, 16);
     private static final Locale ESPANOL = Locale.forLanguageTag("es-MX");
     private static final DateTimeFormatter FORMATO_MES =
             DateTimeFormatter.ofPattern("MMMM 'de' uuuu", ESPANOL);
@@ -88,14 +88,14 @@ public class PanelCalendario extends JPanel {
         setBackground(COLOR_FONDO);
         setBorder(BorderFactory.createEmptyBorder(24, 24, 24, 24));
         JLabel titulo = new JLabel("Calendario");
-        titulo.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 28));
+        titulo.setFont(Estilos.fuente(Font.BOLD, 28));
         titulo.setForeground(COLOR_TEXTO);
         add(titulo, BorderLayout.NORTH);
 
         JPanel navegacion = new JPanel(new BorderLayout(8, 8));
         navegacion.setOpaque(false);
         navegacion.add(crearBoton("Anterior", () -> cambiarMes(-1)), BorderLayout.WEST);
-        etiquetaMes.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 18));
+        etiquetaMes.setFont(Estilos.fuente(Font.BOLD, 18));
         etiquetaMes.setForeground(COLOR_TEXTO);
         navegacion.add(etiquetaMes, BorderLayout.CENTER);
         navegacion.add(crearBoton("Siguiente", () -> cambiarMes(1)), BorderLayout.EAST);
@@ -110,8 +110,6 @@ public class PanelCalendario extends JPanel {
         leyenda.setFont(FUENTE.deriveFont(13f));
         leyenda.setForeground(COLOR_TEXTO);
         calendario.add(leyenda, BorderLayout.SOUTH);
-        calendario.setMinimumSize(new Dimension(0, 275));
-        calendario.setPreferredSize(new Dimension(0, 325));
 
         JPanel actividades = new JPanel(new BorderLayout(0, 8));
         actividades.setOpaque(false);
@@ -123,21 +121,18 @@ public class PanelCalendario extends JPanel {
         pestanas.addTab("Tareas", crearTabla(modeloTareas));
         pestanas.addTab("Exámenes", crearTabla(modeloExamenes));
         actividades.add(pestanas, BorderLayout.CENTER);
-        actividades.setMinimumSize(new Dimension(0, 100));
+        actividades.setMinimumSize(new Dimension(0, 108));
+        actividades.setPreferredSize(new Dimension(0, 165));
 
         JSplitPane division = new JSplitPane(JSplitPane.VERTICAL_SPLIT, calendario, actividades);
         division.setResizeWeight(0.6);
         division.setBorder(BorderFactory.createEmptyBorder());
-        division.setPreferredSize(new Dimension(0, 440));
         // En ventanas pequeñas se puede desplazar el contenido sin ocultar los controles.
-        JScrollPane desplazamiento = new JScrollPane(division);
-        desplazamiento.setBorder(BorderFactory.createEmptyBorder());
-        desplazamiento.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
-        add(desplazamiento, BorderLayout.CENTER);
+        add(ContenidoDesplazable.crear(division, true), BorderLayout.CENTER);
 
         JPanel pie = new JPanel(new BorderLayout(8, 0));
         pie.setOpaque(false);
-        estado.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 13));
+        estado.setFont(Estilos.fuente(Font.PLAIN, 13));
         estado.setForeground(COLOR_TEXTO);
         estado.setOpaque(false);
         estado.setEditable(false);
@@ -150,7 +145,7 @@ public class PanelCalendario extends JPanel {
 
     private JButton crearBoton(String texto, Runnable accion) {
         JButton boton = new JButton(texto);
-        boton.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 14));
+        boton.setFont(Estilos.fuente(Font.PLAIN, 14));
         boton.setBackground(COLOR_SELECCION);
         boton.setForeground(Color.WHITE);
         boton.addActionListener(evento -> accion.run());
@@ -158,15 +153,16 @@ public class PanelCalendario extends JPanel {
     }
 
     private JScrollPane crearTabla(DefaultTableModel modelo) {
-        JTable tabla = new JTable(modelo);
+        TablaAdaptable tabla = new TablaAdaptable(modelo);
         tabla.setFont(FUENTE);
         tabla.setForeground(COLOR_TEXTO);
-        tabla.setRowHeight(28);
         tabla.getTableHeader().setFont(FUENTE);
-        tabla.setFillsViewportHeight(true);
         if (modelo == modeloExamenes) {
-            tabla.getColumnModel().getColumn(0).setPreferredWidth(210);
+            tabla.ajustarColumnas(175, 180, 145, 105);
+        } else {
+            tabla.ajustarColumnas(190, 155, 105, 110);
         }
+        tabla.mostrarFilas(3);
         return new JScrollPane(tabla);
     }
 

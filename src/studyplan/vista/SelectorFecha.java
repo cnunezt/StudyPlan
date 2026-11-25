@@ -28,7 +28,7 @@ public class SelectorFecha extends JPanel {
     private static final Color COLOR_TEXTO = new Color(35, 50, 70);
     private static final Color COLOR_SELECCION = new Color(45, 85, 135);
     private static final Color COLOR_HOY = new Color(20, 108, 99);
-    private static final Font FUENTE = new Font(Font.SANS_SERIF, Font.PLAIN, 16);
+    private static final Font FUENTE = Estilos.fuente(Font.PLAIN, 16);
     private static final Locale ESPANOL = Locale.forLanguageTag("es-MX");
     private static final DateTimeFormatter FORMATO_MES =
             DateTimeFormatter.ofPattern("MMMM 'de' uuuu", ESPANOL);
@@ -53,6 +53,10 @@ public class SelectorFecha extends JPanel {
         botonCalendario.setBackground(COLOR_SELECCION);
         botonCalendario.addActionListener(evento -> abrirCalendario());
         add(botonCalendario, BorderLayout.EAST);
+        int anchoFecha = campo.getFontMetrics(FUENTE).stringWidth("2000-00-00");
+        Insets bordeCampo = campo.getInsets();
+        campo.setMinimumSize(new Dimension(anchoFecha + bordeCampo.left + bordeCampo.right + 4,
+                campo.getPreferredSize().height));
     }
 
     public LocalDate getFecha() {
@@ -79,7 +83,7 @@ public class SelectorFecha extends JPanel {
     private void abrirCalendario() {
         Window ventana = SwingUtilities.getWindowAncestor(this);
         DialogoCalendario calendario = new DialogoCalendario(ventana);
-        calendario.setLocationRelativeTo(this);
+        Pantalla.ajustarDialogo(calendario);
         calendario.setVisible(true);
     }
 
@@ -95,20 +99,24 @@ public class SelectorFecha extends JPanel {
         DialogoCalendario(Window propietario) {
             super(propietario, "Seleccionar fecha", Dialog.ModalityType.APPLICATION_MODAL);
             setDefaultCloseOperation(DISPOSE_ON_CLOSE);
-            setResizable(false);
 
             JPanel contenido = new JPanel(new BorderLayout(0, 12));
             contenido.setBackground(Color.WHITE);
             contenido.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
-            setContentPane(contenido);
+            setContentPane(ContenidoDesplazable.crear(contenido, true));
 
             JPanel navegacion = new JPanel(new BorderLayout(8, 0));
             navegacion.setOpaque(false);
+            anterior.setFont(FUENTE.deriveFont(14f));
+            siguiente.setFont(FUENTE.deriveFont(14f));
             anterior.addActionListener(evento -> mostrarMes(mes.minusMonths(1)));
             siguiente.addActionListener(evento -> mostrarMes(mes.plusMonths(1)));
             etiquetaMes.setFont(FUENTE.deriveFont(Font.BOLD));
             etiquetaMes.setForeground(COLOR_TEXTO);
-            etiquetaMes.setPreferredSize(new Dimension(235, 24));
+            etiquetaMes.setText("septiembre de 2000");
+            Dimension espacioMes = etiquetaMes.getPreferredSize();
+            etiquetaMes.setPreferredSize(espacioMes);
+            etiquetaMes.setMinimumSize(espacioMes);
             navegacion.add(anterior, BorderLayout.WEST);
             navegacion.add(etiquetaMes, BorderLayout.CENTER);
             navegacion.add(siguiente, BorderLayout.EAST);
@@ -120,8 +128,10 @@ public class SelectorFecha extends JPanel {
             JPanel acciones = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
             acciones.setOpaque(false);
             JButton botonHoy = new JButton("Hoy");
+            botonHoy.setFont(FUENTE.deriveFont(14f));
             botonHoy.addActionListener(evento -> mostrarMes(YearMonth.from(hoy)));
             JButton cancelar = new JButton("Cancelar");
+            cancelar.setFont(FUENTE.deriveFont(14f));
             cancelar.addActionListener(evento -> dispose());
             acciones.add(botonHoy);
             acciones.add(cancelar);
@@ -139,6 +149,7 @@ public class SelectorFecha extends JPanel {
             cuadricula.removeAll();
             for (String dia : new String[] {"Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"}) {
                 JLabel encabezado = new JLabel(dia, SwingConstants.CENTER);
+                encabezado.setFont(FUENTE.deriveFont(14f));
                 encabezado.setForeground(COLOR_TEXTO);
                 cuadricula.add(encabezado);
             }
@@ -155,6 +166,7 @@ public class SelectorFecha extends JPanel {
         private JButton crearBotonDia(LocalDate dia) {
             boolean seleccionado = dia.equals(fecha);
             JButton boton = new JButton(Integer.toString(dia.getDayOfMonth()));
+            boton.setFont(FUENTE.deriveFont(14f));
             boton.setMargin(new Insets(4, 4, 4, 4));
             boton.setOpaque(true);
             boton.setBackground(seleccionado ? COLOR_SELECCION : COLOR_FONDO);

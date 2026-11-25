@@ -18,7 +18,7 @@ import javax.swing.text.DefaultFormatterFactory;
 
 public class SelectorHora extends JPanel {
 
-    private static final Font FUENTE = new Font(Font.SANS_SERIF, Font.PLAIN, 16);
+    private static final Font FUENTE = Estilos.fuente(Font.PLAIN, 16);
     private static final Color COLOR_TEXTO = new Color(35, 50, 70);
     private final JSpinner horas;
     private final JSpinner minutos;

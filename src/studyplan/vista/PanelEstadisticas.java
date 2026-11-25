@@ -13,7 +13,6 @@ import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JProgressBar;
-import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 import studyplan.modelo.ResumenTareas;
 import studyplan.servicio.EstadisticaServicio;
@@ -22,7 +21,7 @@ public class PanelEstadisticas extends JPanel {
 
     private static final Color COLOR_FONDO = new Color(244, 247, 251);
     private static final Color COLOR_TEXTO = new Color(35, 50, 70);
-    private static final Font FUENTE = new Font(Font.SANS_SERIF, Font.PLAIN, 16);
+    private static final Font FUENTE = Estilos.fuente(Font.PLAIN, 16);
 
     private final EstadisticaServicio estadisticaServicio;
     private final JPanel resultados = new JPanel(new BorderLayout(0, 24));
@@ -64,10 +63,10 @@ public class PanelEstadisticas extends JPanel {
         cabecera.setOpaque(false);
         JLabel titulo = crearEtiqueta();
         titulo.setText("Estadísticas");
-        titulo.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 28));
+        titulo.setFont(Estilos.fuente(Font.BOLD, 28));
         cabecera.add(titulo, BorderLayout.CENTER);
         JButton actualizar = new JButton("Actualizar");
-        actualizar.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 14));
+        actualizar.setFont(Estilos.fuente(Font.PLAIN, 14));
         actualizar.setBackground(new Color(45, 85, 135));
         actualizar.setForeground(Color.WHITE);
         actualizar.addActionListener(evento -> recargar());
@@ -92,22 +91,20 @@ public class PanelEstadisticas extends JPanel {
         avance.add(progreso, BorderLayout.NORTH);
         avance.add(detalle, BorderLayout.SOUTH);
         resultados.add(avance, BorderLayout.SOUTH);
-        JPanel contenedor = new JPanel(new BorderLayout());
+        JPanel contenedor = new JPanel(new BorderLayout(0, 16));
         contenedor.setOpaque(false);
         contenedor.add(resultados, BorderLayout.NORTH);
-        JScrollPane desplazamiento = new JScrollPane(contenedor);
-        desplazamiento.setBorder(BorderFactory.createEmptyBorder());
-        add(desplazamiento, BorderLayout.CENTER);
+        add(ContenidoDesplazable.crear(contenedor, false), BorderLayout.CENTER);
         resultados.setVisible(false);
 
-        estado.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 13));
+        estado.setFont(Estilos.fuente(Font.PLAIN, 13));
         estado.setForeground(COLOR_TEXTO);
         estado.setOpaque(false);
         estado.setEditable(false);
         estado.setLineWrap(true);
         estado.setWrapStyleWord(true);
         estado.setText("Pulsa Actualizar para consultar.");
-        add(new JScrollPane(estado), BorderLayout.SOUTH);
+        contenedor.add(Estilos.desplazarTexto(estado), BorderLayout.CENTER);
     }
 
     public void recargar() {

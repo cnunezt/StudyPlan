@@ -16,7 +16,6 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTabbedPane;
-import javax.swing.JTable;
 import javax.swing.JTextArea;
 import javax.swing.table.DefaultTableModel;
 import studyplan.modelo.Examen;
@@ -30,7 +29,7 @@ public class PanelRecordatorios extends JPanel {
 
     private static final Color COLOR_FONDO = new Color(244, 247, 251);
     private static final Color COLOR_TEXTO = new Color(35, 50, 70);
-    private static final Font FUENTE = new Font(Font.SANS_SERIF, Font.PLAIN, 16);
+    private static final Font FUENTE = Estilos.fuente(Font.PLAIN, 16);
     private static final DateTimeFormatter FORMATO_FECHA = DateTimeFormatter.ofPattern("dd/MM/uuuu");
 
     private final AgendaServicio agendaServicio;
@@ -71,16 +70,16 @@ public class PanelRecordatorios extends JPanel {
         JPanel cabecera = new JPanel(new BorderLayout(8, 12));
         cabecera.setOpaque(false);
         JLabel titulo = new JLabel("Recordatorios");
-        titulo.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 28));
+        titulo.setFont(Estilos.fuente(Font.BOLD, 28));
         titulo.setForeground(COLOR_TEXTO);
         cabecera.add(titulo, BorderLayout.CENTER);
         JButton actualizar = new JButton("Actualizar");
-        actualizar.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 14));
+        actualizar.setFont(Estilos.fuente(Font.PLAIN, 14));
         actualizar.setBackground(new Color(45, 85, 135));
         actualizar.setForeground(Color.WHITE);
         actualizar.addActionListener(evento -> recargar());
         cabecera.add(actualizar, BorderLayout.EAST);
-        cabecera.add(intervalo, BorderLayout.SOUTH);
+        cabecera.add(Estilos.desplazarTexto(intervalo), BorderLayout.SOUTH);
         add(cabecera, BorderLayout.NORTH);
 
         // Las pestañas se distribuyen en varias filas si se reduce la ventana.
@@ -89,7 +88,7 @@ public class PanelRecordatorios extends JPanel {
         pestanas.addTab("Tareas vencidas", vencidas);
         pestanas.addTab("Tareas por entregar", proximas);
         pestanas.addTab("Exámenes próximos", examenes);
-        add(pestanas, BorderLayout.CENTER);
+        add(ContenidoDesplazable.crear(pestanas, true), BorderLayout.CENTER);
     }
 
     public void recargar() {
@@ -188,7 +187,7 @@ public class PanelRecordatorios extends JPanel {
 
     private static JTextArea crearTexto(int filas) {
         JTextArea texto = new JTextArea(filas, 20);
-        texto.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 13));
+        texto.setFont(Estilos.fuente(Font.PLAIN, 13));
         texto.setForeground(COLOR_TEXTO);
         texto.setOpaque(false);
         texto.setEditable(false);
@@ -211,19 +210,18 @@ public class PanelRecordatorios extends JPanel {
                     return false;
                 }
             };
-            JTable tabla = new JTable(modelo);
+            TablaAdaptable tabla = new TablaAdaptable(modelo);
             tabla.setFont(FUENTE);
             tabla.setForeground(COLOR_TEXTO);
-            tabla.setRowHeight(28);
             tabla.getTableHeader().setFont(FUENTE);
-            tabla.setFillsViewportHeight(true);
-            tabla.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
+            int[] anchos = new int[columnas.length];
             for (int columna = 0; columna < columnas.length; columna++) {
-                int ancho = columnas[columna].equals("Horario") ? 210 : columna < 2 ? 200 : 150;
-                tabla.getColumnModel().getColumn(columna).setPreferredWidth(ancho);
+                anchos[columna] = columnas[columna].equals("Horario") ? 165 : columna < 2 ? 175 : 145;
             }
+            tabla.ajustarColumnas(anchos);
+            tabla.mostrarFilas(4);
             add(new JScrollPane(tabla), BorderLayout.CENTER);
-            add(new JScrollPane(estado), BorderLayout.SOUTH);
+            add(Estilos.desplazarTexto(estado), BorderLayout.SOUTH);
             mostrarMensaje("Pulsa Actualizar para consultar.");
         }
 

@@ -2,6 +2,7 @@ package studyplan.vista;
 
 import java.awt.BorderLayout;
 import java.awt.Color;
+import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
@@ -21,7 +22,6 @@ import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JSplitPane;
-import javax.swing.JTable;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
@@ -39,7 +39,7 @@ public class PanelExamenes extends JPanel {
 
     private static final Color COLOR_FONDO = new Color(244, 247, 251);
     private static final Color COLOR_TEXTO = new Color(35, 50, 70);
-    private static final Font FUENTE = new Font(Font.SANS_SERIF, Font.PLAIN, 16);
+    private static final Font FUENTE = Estilos.fuente(Font.PLAIN, 16);
 
     private final ExamenServicio servicio;
     private final MateriaServicio materiaServicio;
@@ -63,7 +63,7 @@ public class PanelExamenes extends JPanel {
             return false;
         }
     };
-    private final JTable tabla = new JTable(modeloTabla);
+    private final TablaAdaptable tabla = new TablaAdaptable(modeloTabla);
     private List<Materia> materias = new ArrayList<>();
     private List<Examen> examenes = new ArrayList<>();
     private String idSeleccionado;
@@ -90,16 +90,16 @@ public class PanelExamenes extends JPanel {
         setBackground(COLOR_FONDO);
         setBorder(BorderFactory.createEmptyBorder(24, 24, 24, 24));
         JLabel titulo = new JLabel("Exámenes");
-        titulo.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 28));
+        titulo.setFont(Estilos.fuente(Font.BOLD, 28));
         titulo.setForeground(COLOR_TEXTO);
         add(titulo, BorderLayout.NORTH);
 
         JPanel formulario = crearFormulario();
-        JPanel botones = new JPanel(new GridLayout(1, 5, 8, 0));
+        JPanel botones = new JPanel(new GridLayout(0, 3, 8, 8));
         botones.setOpaque(false);
         for (JButton boton : new JButton[] {botonAgregar, botonActualizar, botonEliminar,
                 botonLimpiar, botonRecargar}) {
-            boton.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 14));
+            boton.setFont(Estilos.fuente(Font.PLAIN, 14));
             boton.setForeground(Color.WHITE);
             boton.setBackground(new Color(45, 85, 135));
             botones.add(boton);
@@ -107,32 +107,29 @@ public class PanelExamenes extends JPanel {
         JPanel edicion = new JPanel(new BorderLayout(0, 12));
         edicion.setBackground(Color.WHITE);
         edicion.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
-        edicion.add(formulario, BorderLayout.CENTER);
+        edicion.add(ContenidoDesplazable.crear(formulario, true), BorderLayout.CENTER);
         edicion.add(botones, BorderLayout.SOUTH);
 
         tabla.setFont(FUENTE);
         tabla.setForeground(COLOR_TEXTO);
-        tabla.setRowHeight(28);
         tabla.getTableHeader().setFont(FUENTE);
         tabla.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        tabla.setFillsViewportHeight(true);
-        tabla.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
-        int[] anchos = {115, 145, 105, 125, 155, 85};
-        for (int columna = 0; columna < anchos.length; columna++) {
-            tabla.getColumnModel().getColumn(columna).setPreferredWidth(anchos[columna]);
-        }
+        tabla.ajustarColumnas(145, 185, 110, 125, 155, 100);
+        tabla.mostrarFilas(7);
         JScrollPane desplazamientoTabla = new JScrollPane(tabla);
-        desplazamientoTabla.setColumnHeaderView(tabla.getTableHeader());
         // Cada fila del modelo corresponde a la misma posición en examenes.
         JSplitPane division = new JSplitPane(JSplitPane.VERTICAL_SPLIT,
-                new JScrollPane(edicion), desplazamientoTabla);
-        division.setResizeWeight(0.7);
+                edicion, desplazamientoTabla);
+        division.setResizeWeight(0);
         division.setBorder(BorderFactory.createEmptyBorder());
-        division.getTopComponent().setMinimumSize(new java.awt.Dimension(0, 160));
-        division.getBottomComponent().setMinimumSize(new java.awt.Dimension(0, 70));
+        edicion.setMinimumSize(new Dimension(0, botones.getPreferredSize().height + 84));
+        desplazamientoTabla.setMinimumSize(new Dimension(0,
+                tabla.getTableHeader().getPreferredSize().height + 2 * tabla.getRowHeight()
+                        + desplazamientoTabla.getHorizontalScrollBar().getPreferredSize().height));
+        division.setDividerLocation(edicion.getPreferredSize().height);
         add(division, BorderLayout.CENTER);
 
-        estado.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 13));
+        estado.setFont(Estilos.fuente(Font.PLAIN, 13));
         estado.setForeground(COLOR_TEXTO);
         add(estado, BorderLayout.SOUTH);
         actualizarBotones();
@@ -143,6 +140,7 @@ public class PanelExamenes extends JPanel {
         formulario.setOpaque(false);
         campoTitulo.setFont(FUENTE);
         campoMateria.setFont(FUENTE);
+        campoMateria.setPrototypeDisplayValue("Materia y profesor");
         campoRealizado.setFont(FUENTE);
         campoRealizado.setOpaque(false);
         campoTemas.setFont(FUENTE);
