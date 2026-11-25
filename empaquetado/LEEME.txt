@@ -1,0 +1,13 @@
+StudyPlan para Windows
+
+Este paquete requiere Java 17 o posterior instalado. El lanzador busca
+java.exe en JAVA_HOME y, si no lo encuentra allí, en PATH.
+
+1. Extrae todos los archivos en una carpeta donde puedas escribir,
+   por ejemplo, una carpeta dentro de Documentos.
+2. Abre IniciarStudyPlan.cmd. Conserva el lanzador y StudyPlan.jar juntos.
+3. StudyPlan guarda las materias, tareas, exámenes y configuración en
+   la carpeta datos junto al JAR. Conserva esa carpeta al actualizar.
+   Puedes elegir la ubicación de tus respaldos desde Configuración.
+
+Si el lanzador muestra un error, lee el mensaje antes de cerrar la consola.

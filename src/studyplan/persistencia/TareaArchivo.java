@@ -8,7 +8,6 @@ import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -30,7 +29,7 @@ public class TareaArchivo {
     private final Path ruta;
 
     public TareaArchivo() {
-        this(Paths.get("datos", "tareas.csv"));
+        this(RutaDatos.directorio().resolve("tareas.csv"));
     }
 
     public TareaArchivo(Path ruta) {

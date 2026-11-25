@@ -7,7 +7,6 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.util.Properties;
 import studyplan.modelo.Configuracion;
@@ -18,7 +17,7 @@ public class ConfiguracionArchivo {
     private final Path ruta;
 
     public ConfiguracionArchivo() {
-        this(Paths.get("datos", "configuracion.txt"));
+        this(RutaDatos.directorio().resolve("configuracion.txt"));
     }
 
     public ConfiguracionArchivo(Path ruta) {
