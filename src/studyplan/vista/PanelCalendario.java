@@ -58,7 +58,7 @@ public class PanelCalendario extends JPanel {
     private final DefaultTableModel modeloTareas = crearModelo(
             new String[] {"Título", "Materia", "Prioridad", "Estado"});
     private final DefaultTableModel modeloExamenes = crearModelo(
-            new String[] {"Hora", "Título", "Materia", "Estado"});
+            new String[] {"Horario", "Título", "Materia", "Estado"});
     private LocalDate fechaSeleccionada;
 
     public PanelCalendario() {
@@ -164,6 +164,9 @@ public class PanelCalendario extends JPanel {
         tabla.setRowHeight(28);
         tabla.getTableHeader().setFont(FUENTE);
         tabla.setFillsViewportHeight(true);
+        if (modelo == modeloExamenes) {
+            tabla.getColumnModel().getColumn(0).setPreferredWidth(210);
+        }
         return new JScrollPane(tabla);
     }
 
@@ -254,7 +257,7 @@ public class PanelCalendario extends JPanel {
                     nombreMateria(nombres, tarea.getMateriaId()), tarea.getPrioridad(), tarea.getEstado()});
             }
             for (Examen examen : examenes) {
-                modeloExamenes.addRow(new Object[] {examen.getHora(), examen.getTitulo(),
+                modeloExamenes.addRow(new Object[] {HorarioExamen.formatear(examen), examen.getTitulo(),
                     nombreMateria(nombres, examen.getMateriaId()),
                     examen.isRealizado() ? "Realizado" : "Pendiente"});
             }

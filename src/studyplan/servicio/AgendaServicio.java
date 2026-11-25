@@ -54,7 +54,7 @@ public class AgendaServicio {
                 examenes.add(examen);
             }
         }
-        examenes.sort(Comparator.comparing(Examen::getHora));
+        examenes.sort(Comparator.comparing(Examen::getHoraInicio));
         return examenes;
     }
 
@@ -83,7 +83,7 @@ public class AgendaServicio {
                 diasConPendientes.add(fecha);
             }
         }
-        examenesDelDia.sort(Comparator.comparing(Examen::getHora));
+        examenesDelDia.sort(Comparator.comparing(Examen::getHoraInicio));
         return new ConsultaMes(diasConPendientes, tareasDelDia, examenesDelDia);
     }
 
@@ -127,12 +127,12 @@ public class AgendaServicio {
         LocalDateTime hasta = ultimoDiaPeriodo(ahora.toLocalDate(), diasRecordatorios).atTime(LocalTime.MAX);
         List<Examen> examenes = new ArrayList<>();
         for (Examen examen : examenServicio.listar()) {
-            LocalDateTime inicio = examen.getFecha().atTime(examen.getHora());
+            LocalDateTime inicio = examen.getFecha().atTime(examen.getHoraInicio());
             if (!examen.isRealizado() && !inicio.isBefore(ahora) && !inicio.isAfter(hasta)) {
                 examenes.add(examen);
             }
         }
-        examenes.sort(Comparator.comparing(Examen::getFecha).thenComparing(Examen::getHora));
+        examenes.sort(Comparator.comparing(Examen::getFecha).thenComparing(Examen::getHoraInicio));
         return examenes;
     }
 

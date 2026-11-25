@@ -20,8 +20,10 @@ import studyplan.modelo.Examen;
 
 public class ExamenArchivo {
 
-    private static final List<String> ENCABEZADO = Arrays.asList(
+    private static final List<String> ENCABEZADO_ANTERIOR = Arrays.asList(
             "id", "materiaId", "titulo", "fecha", "hora", "temas", "realizado");
+    private static final List<String> ENCABEZADO = Arrays.asList(
+            "id", "materiaId", "titulo", "fecha", "hora", "temas", "realizado", "horaFin");
     private final Path ruta;
 
     public ExamenArchivo() {
@@ -50,17 +52,20 @@ public class ExamenArchivo {
         if (registros.isEmpty()) {
             throw new IOException("Registro 1 inválido: el archivo está vacío; falta el encabezado.");
         }
-        if (!ENCABEZADO.equals(registros.get(0))) {
+        List<String> encabezado = registros.get(0);
+        boolean formatoAnterior = ENCABEZADO_ANTERIOR.equals(encabezado);
+        if (!formatoAnterior && !ENCABEZADO.equals(encabezado)) {
             throw new IOException("Registro 1 inválido: se esperaba "
-                    + String.join(",", ENCABEZADO) + ".");
+                    + String.join(",", ENCABEZADO_ANTERIOR) + " o " + String.join(",", ENCABEZADO) + ".");
         }
 
         List<Examen> examenes = new ArrayList<>();
         for (int indice = 1; indice < registros.size(); indice++) {
             List<String> campos = registros.get(indice);
             int registro = indice + 1;
-            if (campos.size() != 7) {
-                throw new IOException("Registro " + registro + " inválido: se requieren siete campos.");
+            if (campos.size() != encabezado.size()) {
+                throw new IOException("Registro " + registro + " inválido: se requieren "
+                        + encabezado.size() + " campos.");
             }
             LocalDate fecha;
             try {
@@ -69,20 +74,20 @@ public class ExamenArchivo {
                 throw new IOException("Registro " + registro + ": fecha inválida '"
                         + campos.get(3) + "'; se esperaba una fecha ISO como 2026-11-08.", excepcion);
             }
-            LocalTime hora;
-            try {
-                hora = LocalTime.parse(campos.get(4));
-            } catch (DateTimeParseException excepcion) {
-                throw new IOException("Registro " + registro + ": hora inválida '"
-                        + campos.get(4) + "'; se esperaba una hora como 09:30 o 09:30:45.", excepcion);
-            }
+            LocalTime inicio = leerHora(campos.get(4), "hora de inicio", registro);
             String textoRealizado = campos.get(6);
             if (!"true".equals(textoRealizado) && !"false".equals(textoRealizado)) {
                 throw new IOException("Registro " + registro + ": realizado inválido '"
                         + textoRealizado + "'; solo se permite true o false.");
             }
-            examenes.add(new Examen(campos.get(0), campos.get(1), campos.get(2), fecha,
-                    hora, campos.get(5), Boolean.parseBoolean(textoRealizado)));
+            Examen examen = new Examen(campos.get(0), campos.get(1), campos.get(2), fecha,
+                    inicio, campos.get(5), Boolean.parseBoolean(textoRealizado));
+            if (!formatoAnterior && !campos.get(7).isEmpty()) {
+                LocalTime fin = leerHora(campos.get(7), "hora de finalización", registro);
+                validarHorario(inicio, fin, registro);
+                examen.setHoraFin(fin);
+            }
+            examenes.add(examen);
         }
         return examenes;
     }
@@ -96,16 +101,20 @@ public class ExamenArchivo {
         // Validar y copiar antes de crear el temporal o reemplazar datos.
         for (int indice = 0; indice < examenes.size(); indice++) {
             Examen examen = examenes.get(indice);
+            int registro = indice + 2;
             if (examen == null) {
-                throw new IOException("Registro " + (indice + 2) + " inválido: el examen es null.");
+                throw new IOException("Registro " + registro + " inválido: el examen es null.");
             }
+            LocalTime inicio = examen.getHoraInicio();
+            LocalTime fin = examen.getHoraFin();
             if (examen.getId() == null || examen.getMateriaId() == null || examen.getTitulo() == null
-                    || examen.getFecha() == null || examen.getHora() == null || examen.getTemas() == null) {
-                throw new IOException("Registro " + (indice + 2) + " inválido: hay atributos null.");
+                    || examen.getFecha() == null || inicio == null || examen.getTemas() == null) {
+                throw new IOException("Registro " + registro + " inválido: faltan campos obligatorios.");
             }
+            validarHorario(inicio, fin, registro);
             registros.add(Arrays.asList(examen.getId(), examen.getMateriaId(), examen.getTitulo(),
-                    examen.getFecha().toString(), examen.getHora().toString(), examen.getTemas(),
-                    Boolean.toString(examen.isRealizado())));
+                    examen.getFecha().toString(), inicio.toString(), examen.getTemas(),
+                    Boolean.toString(examen.isRealizado()), fin == null ? "" : fin.toString()));
         }
 
         Path destino = ruta.toAbsolutePath();
@@ -129,6 +138,22 @@ public class ExamenArchivo {
                 excepcion.addSuppressed(errorLimpieza);
             }
             throw excepcion;
+        }
+    }
+
+    private LocalTime leerHora(String valor, String campo, int registro) throws IOException {
+        try {
+            return LocalTime.parse(valor);
+        } catch (DateTimeParseException excepcion) {
+            throw new IOException("Registro " + registro + ": " + campo + " inválida '"
+                    + valor + "'; se esperaba una hora como 09:30 o 09:30:45.", excepcion);
+        }
+    }
+
+    private void validarHorario(LocalTime inicio, LocalTime fin, int registro) throws IOException {
+        if (fin != null && !fin.isAfter(inicio)) {
+            throw new IOException("Registro " + registro
+                    + ": la hora de finalización debe ser posterior a la hora de inicio del mismo día.");
         }
     }
 }

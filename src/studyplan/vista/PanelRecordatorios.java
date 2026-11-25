@@ -39,7 +39,7 @@ public class PanelRecordatorios extends JPanel {
     private final JTextArea intervalo = crearTexto(3);
     private final Seccion vencidas = new Seccion("Materia", "Título", "Fecha de entrega", "Prioridad");
     private final Seccion proximas = new Seccion("Materia", "Título", "Fecha de entrega", "Prioridad");
-    private final Seccion examenes = new Seccion("Materia", "Título", "Fecha", "Hora");
+    private final Seccion examenes = new Seccion("Materia", "Título", "Fecha", "Horario");
 
     public PanelRecordatorios() {
         this(new AgendaServicio(), new MateriaServicio());
@@ -141,7 +141,7 @@ public class PanelRecordatorios extends JPanel {
             List<Examen> lista = agendaServicio.examenesProximos(ahora, dias);
             for (Examen examen : lista) {
                 examenes.modelo.addRow(new Object[] {nombreMateria(nombres, examen.getMateriaId()),
-                    examen.getTitulo(), examen.getFecha().format(FORMATO_FECHA), examen.getHora()});
+                    examen.getTitulo(), examen.getFecha().format(FORMATO_FECHA), HorarioExamen.formatear(examen)});
             }
             examenes.mostrarMensaje(lista.isEmpty() ? "Sin exámenes próximos" : lista.size() + " exámenes próximos.");
         } catch (IOException excepcion) {
@@ -158,7 +158,7 @@ public class PanelRecordatorios extends JPanel {
             LocalDate hasta = agendaServicio.ultimoDiaPeriodo(hoy, dias);
             intervalo.setText("Actividades próximas: del " + hoy.format(FORMATO_FECHA)
                     + " al " + hasta.format(FORMATO_FECHA) + " (ambas fechas incluidas).\n"
-                    + "Exámenes desde las " + ahora.toLocalTime().format(DateTimeFormatter.ofPattern("HH:mm:ss"))
+                    + "Exámenes desde las " + HorarioExamen.formatear(ahora.toLocalTime())
                     + " de hoy. Las tareas vencidas son anteriores a hoy.");
             intervalo.setCaretPosition(0);
             return dias;
@@ -219,7 +219,8 @@ public class PanelRecordatorios extends JPanel {
             tabla.setFillsViewportHeight(true);
             tabla.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
             for (int columna = 0; columna < columnas.length; columna++) {
-                tabla.getColumnModel().getColumn(columna).setPreferredWidth(columna < 2 ? 200 : 150);
+                int ancho = columnas[columna].equals("Horario") ? 210 : columna < 2 ? 200 : 150;
+                tabla.getColumnModel().getColumn(columna).setPreferredWidth(ancho);
             }
             add(new JScrollPane(tabla), BorderLayout.CENTER);
             add(new JScrollPane(estado), BorderLayout.SOUTH);

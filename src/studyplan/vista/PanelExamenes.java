@@ -10,7 +10,6 @@ import java.awt.Insets;
 import java.io.IOException;
 import java.time.LocalDate;
 import java.time.LocalTime;
-import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
 import javax.swing.BorderFactory;
@@ -45,8 +44,9 @@ public class PanelExamenes extends JPanel {
     private final ExamenServicio servicio;
     private final MateriaServicio materiaServicio;
     private final JComboBox<String> campoMateria = new JComboBox<>();
-    private final JTextField campoFecha = new JTextField();
-    private final JTextField campoHora = new JTextField();
+    private final SelectorFecha campoFecha = new SelectorFecha();
+    private final SelectorHora campoInicio = new SelectorHora("Hora de inicio");
+    private final SelectorHora campoFin = new SelectorHora("Hora de finalización");
     private final JCheckBox campoRealizado = new JCheckBox("Realizado");
     private final JTextField campoTitulo = new JTextField();
     private final JTextArea campoTemas = new JTextArea(3, 20);
@@ -57,7 +57,7 @@ public class PanelExamenes extends JPanel {
     private final JButton botonRecargar = new JButton("Recargar");
     private final JLabel estado = new JLabel("Exámenes pendientes de carga.");
     private final DefaultTableModel modeloTabla = new DefaultTableModel(
-            new String[] {"Materia", "Título", "Fecha", "Hora", "Estado"}, 0) {
+            new String[] {"Materia", "Título", "Fecha", "Hora de inicio", "Hora de finalización", "Estado"}, 0) {
         @Override
         public boolean isCellEditable(int fila, int columna) {
             return false;
@@ -116,6 +116,11 @@ public class PanelExamenes extends JPanel {
         tabla.getTableHeader().setFont(FUENTE);
         tabla.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         tabla.setFillsViewportHeight(true);
+        tabla.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
+        int[] anchos = {115, 145, 105, 125, 155, 85};
+        for (int columna = 0; columna < anchos.length; columna++) {
+            tabla.getColumnModel().getColumn(columna).setPreferredWidth(anchos[columna]);
+        }
         JScrollPane desplazamientoTabla = new JScrollPane(tabla);
         desplazamientoTabla.setColumnHeaderView(tabla.getTableHeader());
         // Cada fila del modelo corresponde a la misma posición en examenes.
@@ -138,17 +143,16 @@ public class PanelExamenes extends JPanel {
         formulario.setOpaque(false);
         campoTitulo.setFont(FUENTE);
         campoMateria.setFont(FUENTE);
-        campoFecha.setFont(FUENTE);
-        campoHora.setFont(FUENTE);
         campoRealizado.setFont(FUENTE);
         campoRealizado.setOpaque(false);
         campoTemas.setFont(FUENTE);
         campoTemas.setLineWrap(true);
         campoTemas.setWrapStyleWord(true);
-        String[] etiquetas = {"Materia *", "Título *", "Fecha (2026-11-18) *",
-            "Hora (09:30 o 09:30:15) *", "Temas", "Estado"};
+        String[] etiquetas = {"Materia *", "Título *", "Fecha (yyyy-MM-dd) *",
+            "Hora de inicio *", "Hora de finalización *", "Temas", "Estado"};
         java.awt.Component[] campos = {campoMateria, campoTitulo, campoFecha,
-            campoHora, new JScrollPane(campoTemas), campoRealizado};
+            campoInicio, campoFin, new JScrollPane(campoTemas), campoRealizado};
+        int filaTemas = 5;
         for (int fila = 0; fila < etiquetas.length; fila++) {
             GridBagConstraints posicion = new GridBagConstraints();
             posicion.gridx = 0;
@@ -158,12 +162,12 @@ public class PanelExamenes extends JPanel {
             JLabel etiqueta = new JLabel(etiquetas[fila]);
             etiqueta.setFont(FUENTE);
             etiqueta.setForeground(COLOR_TEXTO);
-            etiqueta.setLabelFor(fila == 4 ? campoTemas : campos[fila]);
+            etiqueta.setLabelFor(fila == filaTemas ? campoTemas : campos[fila]);
             formulario.add(etiqueta, posicion);
             posicion.gridx = 1;
             posicion.weightx = 1;
-            posicion.weighty = fila == 4 ? 1 : 0;
-            posicion.fill = fila == 4 ? GridBagConstraints.BOTH : GridBagConstraints.HORIZONTAL;
+            posicion.weighty = fila == filaTemas ? 1 : 0;
+            posicion.fill = fila == filaTemas ? GridBagConstraints.BOTH : GridBagConstraints.HORIZONTAL;
             posicion.insets = new Insets(0, 0, 8, 0);
             formulario.add(campos[fila], posicion);
         }
@@ -194,8 +198,9 @@ public class PanelExamenes extends JPanel {
             campoMateria.setSelectedIndex(indiceMateria(examen.getMateriaId()));
             campoTitulo.setText(examen.getTitulo());
             campoTemas.setText(examen.getTemas());
-            campoFecha.setText(examen.getFecha().toString());
-            campoHora.setText(examen.getHora().toString());
+            campoFecha.setFecha(examen.getFecha());
+            campoInicio.setHora(examen.getHoraInicio());
+            campoFin.setHora(examen.getHoraFin());
             campoRealizado.setSelected(examen.isRealizado());
         }
         actualizarBotones();
@@ -241,29 +246,24 @@ public class PanelExamenes extends JPanel {
                 || (!actualizar && idSeleccionado != null)) {
             return;
         }
-        LocalDate fecha;
-        try {
-            fecha = LocalDate.parse(campoFecha.getText().trim());
-        } catch (DateTimeParseException excepcion) {
-            mostrarError("Revisa la fecha", "Escribe una fecha válida con formato yyyy-MM-dd."
-                    + "\nEjemplo: 2026-11-18.");
+        LocalDate fecha = campoFecha.getFecha();
+        if (fecha == null) {
+            mostrarError("Fecha del examen obligatoria", "Selecciona la fecha con el botón Calendario.");
             return;
         }
-        LocalTime hora;
-        try {
-            hora = LocalTime.parse(campoHora.getText().trim());
-        } catch (DateTimeParseException excepcion) {
-            mostrarError("Revisa la hora", "Escribe una hora válida. Ejemplos: 09:30 o 09:30:15.");
+        if (!campoInicio.confirmarEdicion() || !campoFin.confirmarEdicion()) {
             return;
         }
+        LocalTime inicio = campoInicio.getHora();
+        LocalTime fin = campoFin.getHora();
         int indice = campoMateria.getSelectedIndex();
         String materiaId = indice < 0 ? null : materias.get(indice).getId();
         try {
             if (actualizar) {
                 servicio.actualizar(idSeleccionado, materiaId, campoTitulo.getText(),
-                        fecha, hora, campoTemas.getText(), campoRealizado.isSelected());
+                        fecha, inicio, fin, campoTemas.getText(), campoRealizado.isSelected());
             } else {
-                servicio.agregar(materiaId, campoTitulo.getText(), fecha, hora, campoTemas.getText());
+                servicio.agregar(materiaId, campoTitulo.getText(), fecha, inicio, fin, campoTemas.getText());
             }
         } catch (IllegalArgumentException excepcion) {
             mostrarError("Revisa los datos", excepcion.getMessage());
@@ -322,8 +322,6 @@ public class PanelExamenes extends JPanel {
         edicionBloqueada = true;
         campoTitulo.setEditable(false);
         campoTemas.setEditable(false);
-        campoFecha.setEditable(false);
-        campoHora.setEditable(false);
         campoMateria.setEnabled(false);
         limpiar();
     }
@@ -343,7 +341,9 @@ public class PanelExamenes extends JPanel {
             modeloTabla.setRowCount(0);
             for (Examen examen : examenes) {
                 modeloTabla.addRow(new Object[] {nombreMateria(examen.getMateriaId()), examen.getTitulo(),
-                    examen.getFecha(), examen.getHora(), examen.isRealizado() ? "Realizado" : "Pendiente"});
+                    examen.getFecha(), HorarioExamen.formatear(examen.getHoraInicio()),
+                    examen.getHoraFin() == null ? "Sin especificar" : HorarioExamen.formatear(examen.getHoraFin()),
+                    examen.isRealizado() ? "Realizado" : "Pendiente"});
             }
             cargaValida = true;
             tabla.setEnabled(true);
@@ -388,8 +388,9 @@ public class PanelExamenes extends JPanel {
         campoMateria.setSelectedIndex(materias.isEmpty() ? -1 : 0);
         campoTitulo.setText("");
         campoTemas.setText("");
-        campoFecha.setText("");
-        campoHora.setText("");
+        campoFecha.limpiar();
+        campoInicio.limpiar();
+        campoFin.limpiar();
         campoRealizado.setSelected(false);
         actualizarBotones();
     }
@@ -399,6 +400,9 @@ public class PanelExamenes extends JPanel {
         botonAgregar.setEnabled(puedeEditar && !materias.isEmpty() && idSeleccionado == null);
         botonActualizar.setEnabled(puedeEditar && idSeleccionado != null);
         botonEliminar.setEnabled(puedeEditar && idSeleccionado != null);
+        campoFecha.setEnabled(puedeEditar);
+        campoInicio.setEnabled(puedeEditar);
+        campoFin.setEnabled(puedeEditar);
         campoRealizado.setEnabled(puedeEditar && idSeleccionado != null);
     }
 

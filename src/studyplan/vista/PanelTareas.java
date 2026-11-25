@@ -9,7 +9,6 @@ import java.awt.GridLayout;
 import java.awt.Insets;
 import java.io.IOException;
 import java.time.LocalDate;
-import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
 import javax.swing.BorderFactory;
@@ -45,7 +44,7 @@ public class PanelTareas extends JPanel {
     private final TareaServicio servicio;
     private final MateriaServicio materiaServicio;
     private final JComboBox<String> campoMateria = new JComboBox<>();
-    private final JTextField campoFecha = new JTextField();
+    private final SelectorFecha campoFecha = new SelectorFecha();
     private final JComboBox<Prioridad> campoPrioridad = new JComboBox<>(Prioridad.values());
     private final JComboBox<EstadoTarea> campoEstado = new JComboBox<>(EstadoTarea.values());
     private final JTextField campoTitulo = new JTextField();
@@ -138,7 +137,6 @@ public class PanelTareas extends JPanel {
         formulario.setOpaque(false);
         campoTitulo.setFont(FUENTE);
         campoMateria.setFont(FUENTE);
-        campoFecha.setFont(FUENTE);
         campoPrioridad.setFont(FUENTE);
         campoEstado.setFont(FUENTE);
         campoDescripcion.setFont(FUENTE);
@@ -193,7 +191,7 @@ public class PanelTareas extends JPanel {
             campoMateria.setSelectedIndex(indiceMateria(tarea.getMateriaId()));
             campoTitulo.setText(tarea.getTitulo());
             campoDescripcion.setText(tarea.getDescripcion());
-            campoFecha.setText(tarea.getFechaEntrega().toString());
+            campoFecha.setFecha(tarea.getFechaEntrega());
             campoPrioridad.setSelectedItem(tarea.getPrioridad());
             campoEstado.setSelectedItem(tarea.getEstado());
         }
@@ -240,12 +238,9 @@ public class PanelTareas extends JPanel {
                 || (!actualizar && idSeleccionado != null)) {
             return;
         }
-        LocalDate fecha;
-        try {
-            fecha = LocalDate.parse(campoFecha.getText().trim());
-        } catch (DateTimeParseException excepcion) {
-            mostrarError("Revisa la fecha", "Escribe una fecha válida con formato yyyy-MM-dd."
-                    + "\nEjemplo: 2026-11-07.");
+        LocalDate fecha = campoFecha.getFecha();
+        if (fecha == null) {
+            mostrarError("Fecha de entrega obligatoria", "Selecciona la fecha de entrega con el botón Calendario.");
             return;
         }
         int indice = campoMateria.getSelectedIndex();
@@ -316,7 +311,6 @@ public class PanelTareas extends JPanel {
         edicionBloqueada = true;
         campoTitulo.setEditable(false);
         campoDescripcion.setEditable(false);
-        campoFecha.setEditable(false);
         campoMateria.setEnabled(false);
         campoPrioridad.setEnabled(false);
         limpiar();
@@ -382,7 +376,7 @@ public class PanelTareas extends JPanel {
         campoMateria.setSelectedIndex(materias.isEmpty() ? -1 : 0);
         campoTitulo.setText("");
         campoDescripcion.setText("");
-        campoFecha.setText("");
+        campoFecha.limpiar();
         campoPrioridad.setSelectedItem(Prioridad.MEDIA);
         campoEstado.setSelectedItem(EstadoTarea.PENDIENTE);
         actualizarBotones();
@@ -393,6 +387,7 @@ public class PanelTareas extends JPanel {
         botonAgregar.setEnabled(puedeEditar && !materias.isEmpty() && idSeleccionado == null);
         botonActualizar.setEnabled(puedeEditar && idSeleccionado != null);
         botonEliminar.setEnabled(puedeEditar && idSeleccionado != null);
+        campoFecha.setEnabled(puedeEditar);
         campoEstado.setEnabled(puedeEditar && idSeleccionado != null);
     }
 
