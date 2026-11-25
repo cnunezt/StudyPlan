@@ -3,6 +3,25 @@ Proyecto POO - StudyPlan Organizador académico
 Registrar materias, tareas, exámenes y fechas de entrega, con indicadores de avance y recordatorios dentro de la aplicación.
 ODS 4: Educación de calidad.
 
+## Empaquetado para Windows
+
+Ejecuta el siguiente comando en PowerShell desde la raíz del repositorio.
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\EmpaquetarStudyPlan.ps1
+```
+
+El script usa el JDK de `C:\Program Files\Java\jdk-27.0.1.0.3` y genera
+`dist/StudyPlan.jar`, `dist/IniciarStudyPlan.cmd`, `dist/LEEME.txt` y la carpeta
+`dist/datos/`. Compila en una carpeta temporal dentro de `out/`. Puedes indicar
+otro JDK con `-Jdk` y otra carpeta de distribución con `-Distribucion`.
+La directiva de ejecución del comando se aplica solo a ese proceso de PowerShell.
+
+Abre `dist/IniciarStudyPlan.cmd` para iniciar la aplicación. Este paquete
+requiere Java 17 o posterior y debe extraerse en una carpeta donde se pueda
+escribir. Al volver a empaquetar se conservan los datos y los respaldos
+existentes en la distribución.
+
 
 StudyPlan/
 ├── src/
