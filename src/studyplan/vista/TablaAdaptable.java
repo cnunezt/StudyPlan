@@ -7,6 +7,7 @@ import javax.swing.JViewport;
 import javax.swing.table.TableColumn;
 import javax.swing.table.TableModel;
 
+/** Ajusta el tamaño de las columnas al espacio disponible y permite desplazar la tabla en ventanas estrechas. */
 final class TablaAdaptable extends JTable {
 
     TablaAdaptable(TableModel modelo) {
@@ -15,6 +16,7 @@ final class TablaAdaptable extends JTable {
         setFillsViewportHeight(true);
     }
 
+    /** Aplica los anchos mínimos en el orden de las columnas y reserva espacio para los encabezados. */
     void ajustarColumnas(int... anchos) {
         FontMetrics encabezado = getTableHeader().getFontMetrics(getTableHeader().getFont());
         for (int indice = 0; indice < anchos.length; indice++) {

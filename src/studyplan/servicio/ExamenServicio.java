@@ -8,6 +8,7 @@ import java.util.UUID;
 import studyplan.modelo.Examen;
 import studyplan.persistencia.ExamenArchivo;
 
+/** Gestiona exámenes en su CSV y comprueba que cada alta o actualización apunte a una materia existente. */
 public class ExamenServicio {
 
     private final ExamenArchivo archivo;
@@ -17,6 +18,11 @@ public class ExamenServicio {
         this(new ExamenArchivo(), new MateriaServicio());
     }
 
+    /**
+     * @param archivo archivo de exámenes
+     * @param materiaServicio servicio que comprueba el ID de la materia
+     * @throws IllegalArgumentException si falta alguna dependencia
+     */
     public ExamenServicio(ExamenArchivo archivo, MateriaServicio materiaServicio) {
         if (archivo == null) {
             throw new IllegalArgumentException("El archivo de exámenes no puede ser null.");
@@ -28,15 +34,38 @@ public class ExamenServicio {
         this.materiaServicio = materiaServicio;
     }
 
+    /**
+     * @return exámenes en el orden del CSV o una lista vacía si el archivo no existe
+     * @throws IOException si el archivo no se puede leer o contiene datos inválidos
+     */
     public List<Examen> listar() throws IOException {
         return archivo.cargar();
     }
 
+    /**
+     * @param id identificador exacto que se quiere buscar
+     * @return examen cuyo ID coincide
+     * @throws IllegalArgumentException si el ID está vacío o no existe
+     * @throws IOException si falla la lectura del CSV
+     */
     public Examen buscarPorId(String id) throws IOException {
         validarId(id);
         return buscarEnLista(archivo.cargar(), id);
     }
 
+    /**
+     * Crea y guarda un examen con un ID nuevo y marcado como no realizado.
+     *
+     * @param materiaId ID de una materia existente
+     * @param titulo título obligatorio, que se guarda sin espacios exteriores
+     * @param fecha día del examen, obligatorio
+     * @param horaInicio hora de inicio obligatoria
+     * @param horaFin hora obligatoria, posterior al inicio y del mismo día
+     * @param temas contenido, que se guarda vacío si es nulo
+     * @return examen que se guardó
+     * @throws IllegalArgumentException si falta un dato obligatorio, el horario es inválido o la materia no existe
+     * @throws IOException si falla la lectura o escritura de los CSV
+     */
     public Examen agregar(String materiaId, String titulo, LocalDate fecha,
             LocalTime horaInicio, LocalTime horaFin, String temas) throws IOException {
         String tituloLimpio = validarTitulo(titulo);
@@ -50,6 +79,21 @@ public class ExamenServicio {
         return examen;
     }
 
+    /**
+     * Edita el examen, conserva su ID y vuelve a guardar el CSV.
+     *
+     * @param id identificador exacto del registro
+     * @param materiaId ID de una materia existente
+     * @param titulo título obligatorio, que se guarda sin espacios exteriores
+     * @param fecha día del examen, obligatorio
+     * @param horaInicio hora de inicio obligatoria
+     * @param horaFin hora obligatoria, posterior al inicio y del mismo día
+     * @param temas contenido, que se guarda vacío si es nulo
+     * @param realizado indica si ya se realizó el examen
+     * @return examen con los cambios guardados
+     * @throws IllegalArgumentException si el ID es inválido o no existe, o si falta un dato obligatorio, el horario es inválido o la materia no existe
+     * @throws IOException si falla la lectura o escritura de los CSV
+     */
     public Examen actualizar(String id, String materiaId, String titulo, LocalDate fecha,
             LocalTime horaInicio, LocalTime horaFin, String temas, boolean realizado) throws IOException {
         validarId(id);
@@ -58,7 +102,6 @@ public class ExamenServicio {
         List<Examen> examenes = archivo.cargar();
         Examen examen = buscarEnLista(examenes, id);
         materiaServicio.buscarPorId(materiaId);
-        // Solo cambian los datos editables; el ID se conserva.
         examen.setMateriaId(materiaId);
         examen.setTitulo(tituloLimpio);
         examen.setFecha(fecha);
@@ -70,6 +113,13 @@ public class ExamenServicio {
         return examen;
     }
 
+    /**
+     * Elimina el examen del CSV.
+     *
+     * @param id identificador exacto del registro
+     * @throws IllegalArgumentException si el ID está vacío o no existe
+     * @throws IOException si falla la lectura o escritura de los CSV
+     */
     public void eliminar(String id) throws IOException {
         validarId(id);
         List<Examen> examenes = archivo.cargar();

@@ -31,8 +31,10 @@ import studyplan.modelo.Examen;
 import studyplan.servicio.ExamenServicio;
 import studyplan.servicio.MateriaServicio;
 
+/** Gestiona los exámenes con selectores de fecha y horario y una lista de materias asociadas por ID. */
 public class PanelExamenes extends JPanel {
 
+    /** Identifica la acción que motivó la recarga para mostrar el mensaje adecuado si falla. */
     private enum Operacion {
         CARGA, GUARDADO, ELIMINACION, RESTAURACION
     }
@@ -74,6 +76,13 @@ public class PanelExamenes extends JPanel {
         this(new ExamenServicio(), new MateriaServicio());
     }
 
+    /**
+     * Construye el panel con sus dependencias de datos.
+     *
+     * @param servicio servicio que guarda y carga los exámenes
+     * @param materiaServicio origen de las materias del formulario
+     * @throws IllegalArgumentException si falta alguna dependencia
+     */
     public PanelExamenes(ExamenServicio servicio, MateriaServicio materiaServicio) {
         if (servicio == null || materiaServicio == null) {
             throw new IllegalArgumentException("Los servicios de exámenes y materias son obligatorios.");
@@ -307,6 +316,7 @@ public class PanelExamenes extends JPanel {
         recargar(Operacion.ELIMINACION);
     }
 
+    /** Vuelve a leer las materias y los exámenes y actualiza el formulario y la tabla. Se llama desde el hilo de eventos. */
     public void recargar() {
         recargar(Operacion.CARGA);
     }

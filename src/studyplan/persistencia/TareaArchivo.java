@@ -20,6 +20,7 @@ import studyplan.modelo.EstadoTarea;
 import studyplan.modelo.Prioridad;
 import studyplan.modelo.Tarea;
 
+/** Convierte entre objetos de tareas y el CSV local en UTF-8. */
 public class TareaArchivo {
 
     private static final List<String> ENCABEZADO = Arrays.asList(
@@ -28,10 +29,17 @@ public class TareaArchivo {
             DateTimeFormatter.ofPattern("uuuu-MM-dd").withResolverStyle(ResolverStyle.STRICT);
     private final Path ruta;
 
+    /** Usa {@code tareas.csv} dentro de {@link RutaDatos#directorio()}. */
     public TareaArchivo() {
         this(RutaDatos.directorio().resolve("tareas.csv"));
     }
 
+    /**
+     * Usa un archivo CSV en una ruta explícita.
+     *
+     * @param ruta CSV de tareas
+     * @throws IllegalArgumentException si la ruta es {@code null}
+     */
     public TareaArchivo(Path ruta) {
         if (ruta == null) {
             throw new IllegalArgumentException("La ruta no puede ser null.");
@@ -39,6 +47,13 @@ public class TareaArchivo {
         this.ruta = ruta;
     }
 
+    /**
+     * Lee los registros en el orden del archivo.
+     * Lee fechas estrictas con formato {@code uuuu-MM-dd} y los nombres exactos de prioridad y estado.
+     *
+     * @return registros leídos o una lista vacía si el archivo no existe
+     * @throws IOException si el archivo no se puede leer o su contenido es inválido
+     */
     public List<Tarea> cargar() throws IOException {
         BufferedReader lector;
         try {
@@ -95,6 +110,14 @@ public class TareaArchivo {
         return tareas;
     }
 
+    /**
+     * Valida los datos, crea el directorio padre si hace falta y escribe el CSV completo
+     * en un temporal junto al destino. Si el sistema no admite el movimiento atómico,
+     * intenta un reemplazo ordinario, que puede dejar el destino en estado indefinido si falla.
+     *
+     * @param tareas registros que reemplazarán el contenido del CSV
+     * @throws IOException si hay atributos nulos, o si falla la escritura o el reemplazo
+     */
     public void guardar(List<Tarea> tareas) throws IOException {
         if (tareas == null) {
             throw new IOException("La lista de tareas no puede ser null.");

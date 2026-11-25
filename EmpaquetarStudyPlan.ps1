@@ -1,3 +1,16 @@
+<#
+.SYNOPSIS
+Construye el JAR de StudyPlan y copia su lanzador para Windows.
+.DESCRIPTION
+Requiere PowerShell y un JDK con javac y jar que admita --release 17 y jar --date.
+Compila en una carpeta temporal dentro de out y, al terminar, copia
+StudyPlan.jar, IniciarStudyPlan.cmd y LEEME.txt al destino. Crea datos solo
+si falta y conserva su contenido y cualquier respaldo existente.
+.PARAMETER Jdk
+Carpeta del JDK. Por defecto se usa C:\Program Files\Java\jdk-27.0.1.0.3.
+.PARAMETER Distribucion
+Carpeta donde se copia el paquete. Por defecto se usa dist junto al script.
+#>
 [CmdletBinding()]
 param(
     [string]$Jdk = 'C:\Program Files\Java\jdk-27.0.1.0.3',

@@ -22,6 +22,7 @@ import javax.swing.JTextField;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 
+/** Muestra una fecha en un campo de solo lectura y permite elegirla desde un calendario mensual. */
 public class SelectorFecha extends JPanel {
 
     private static final Color COLOR_FONDO = new Color(244, 247, 251);
@@ -39,6 +40,7 @@ public class SelectorFecha extends JPanel {
     private final JButton botonCalendario = new JButton("Calendario");
     private LocalDate fecha;
 
+    /** Construye el selector sin una fecha elegida. */
     public SelectorFecha() {
         super(new BorderLayout(8, 0));
         setOpaque(false);
@@ -59,10 +61,16 @@ public class SelectorFecha extends JPanel {
                 campo.getPreferredSize().height));
     }
 
+    /** Devuelve la fecha elegida o {@code null} si el selector está vacío. */
     public LocalDate getFecha() {
         return fecha;
     }
 
+    /**
+     * Actualiza la fecha y el texto mostrado en formato ISO.
+     *
+     * @param fecha fecha que se mostrará, o {@code null} para vaciar el campo
+     */
     public void setFecha(LocalDate fecha) {
         this.fecha = fecha;
         campo.setText(fecha == null ? "" : fecha.toString());
@@ -87,6 +95,10 @@ public class SelectorFecha extends JPanel {
         calendario.setVisible(true);
     }
 
+    /**
+     * Abre el mes de la fecha seleccionada o el actual. El botón Hoy navega al mes actual.
+     * La selección se confirma al pulsar un día. Cerrar o cancelar conserva la fecha anterior.
+     */
     private class DialogoCalendario extends JDialog {
 
         private final LocalDate hoy = LocalDate.now();
@@ -144,6 +156,7 @@ public class SelectorFecha extends JPanel {
         private void mostrarMes(YearMonth nuevoMes) {
             mes = nuevoMes;
             etiquetaMes.setText(mes.format(FORMATO_MES));
+            // Desactiva el salto que llevaría el calendario fuera del rango de LocalDate.
             anterior.setEnabled(!mes.equals(YearMonth.from(LocalDate.MIN)));
             siguiente.setEnabled(!mes.equals(YearMonth.from(LocalDate.MAX)));
             cuadricula.removeAll();

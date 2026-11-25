@@ -10,6 +10,7 @@ import javax.swing.JScrollPane;
 import javax.swing.JViewport;
 import javax.swing.Scrollable;
 
+/** Adapta paneles a ventanas pequeñas con desplazamiento cuando el contenido supera el espacio disponible. */
 final class ContenidoDesplazable extends JPanel implements Scrollable {
 
     private final boolean ocuparAltura;
@@ -21,6 +22,11 @@ final class ContenidoDesplazable extends JPanel implements Scrollable {
         add(contenido, ocuparAltura ? BorderLayout.CENTER : BorderLayout.NORTH);
     }
 
+    /**
+     * @param contenido componente que se muestra dentro del área desplazable
+     * @param ocuparAltura si el contenido se expande cuando hay altura de sobra
+     * @return panel de desplazamiento sin borde y con fondo transparente
+     */
     static JScrollPane crear(Component contenido, boolean ocuparAltura) {
         JScrollPane desplazamiento = new JScrollPane(new ContenidoDesplazable(contenido, ocuparAltura));
         desplazamiento.setBorder(BorderFactory.createEmptyBorder());

@@ -3,9 +3,9 @@ package studyplan.modelo;
 import java.time.LocalDate;
 import java.time.LocalTime;
 
+/** Evaluación vinculada por ID a una materia. Conserva un ID propio aunque cambie su horario. */
 public class Examen {
 
-    // El identificador se recibe y se conserva durante toda la vida del examen.
     private final String id;
     private String materiaId;
     private String titulo;
@@ -15,7 +15,17 @@ public class Examen {
     private String temas;
     private boolean realizado;
 
-    // Un examen de un archivo anterior puede carecer de hora de finalización.
+    /**
+     * Representa un examen sin hora de finalización, como los del formato CSV anterior.
+     *
+     * @param id identificador estable del examen
+     * @param materiaId identificador de la materia asociada
+     * @param titulo título visible
+     * @param fecha día del examen
+     * @param horaInicio hora de inicio
+     * @param temas contenido de la evaluación
+     * @param realizado indica si el examen ya se realizó
+     */
     public Examen(String id, String materiaId, String titulo, LocalDate fecha,
             LocalTime horaInicio, String temas, boolean realizado) {
         this.id = id;
@@ -27,6 +37,19 @@ public class Examen {
         this.realizado = realizado;
     }
 
+    /**
+     * Representa un examen con hora final. El servicio valida el orden de las horas al guardarlo.
+     *
+     * @param id identificador estable del examen
+     * @param materiaId identificador de la materia asociada
+     * @param titulo título visible
+     * @param fecha día del examen
+     * @param horaInicio hora de inicio
+     * @param horaFin hora de finalización
+     * @param temas contenido de la evaluación
+     * @param realizado indica si el examen ya se realizó
+     * @throws IllegalArgumentException si la hora final es nula
+     */
     public Examen(String id, String materiaId, String titulo, LocalDate fecha,
             LocalTime horaInicio, LocalTime horaFin, String temas, boolean realizado) {
         this(id, materiaId, titulo, fecha, horaInicio, temas, realizado);
@@ -61,10 +84,12 @@ public class Examen {
         this.fecha = fecha;
     }
 
+    /** Devuelve la hora de inicio mediante el nombre usado por el modelo anterior. */
     public LocalTime getHora() {
         return getHoraInicio();
     }
 
+    /** Actualiza la hora de inicio mediante el nombre usado por el modelo anterior. */
     public void setHora(LocalTime hora) {
         setHoraInicio(hora);
     }
@@ -77,10 +102,17 @@ public class Examen {
         this.horaInicio = horaInicio;
     }
 
+    /** Devuelve la hora de finalización o {@code null} si se cargó sin ella. */
     public LocalTime getHoraFin() {
         return horaFin;
     }
 
+    /**
+     * Asigna la hora de finalización. El servicio y el CSV comprueban su orden respecto al inicio.
+     *
+     * @param horaFin hora de finalización
+     * @throws IllegalArgumentException si la hora es {@code null}
+     */
     public void setHoraFin(LocalTime horaFin) {
         this.horaFin = validarHoraFin(horaFin);
     }

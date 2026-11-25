@@ -8,6 +8,7 @@ import javax.swing.JTextArea;
 import javax.swing.UIManager;
 import javax.swing.text.DefaultCaret;
 
+/** Comparte la fuente del sistema y la presentación de las áreas de texto entre las vistas. */
 final class Estilos {
 
     private static final Font FUENTE_SISTEMA = cargarFuente();

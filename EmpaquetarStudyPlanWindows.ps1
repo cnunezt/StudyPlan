@@ -1,3 +1,17 @@
+<#
+.SYNOPSIS
+Construye una carpeta de StudyPlan para Windows con Java incluido.
+.DESCRIPTION
+Requiere PowerShell y un JDK de Windows con javac, jar, jpackage y el archivo release.
+Reutiliza el script del JAR y crea StudyPlan.exe, la imagen de Java,
+LEEME.txt y una carpeta datos sin archivos en un directorio temporal.
+El destino debe ser nuevo para proteger las instalaciones y sus datos.
+.PARAMETER Jdk
+Carpeta del JDK que compila el JAR y aporta el entorno Java de la imagen.
+Por defecto se usa C:\Program Files\Java\jdk-27.0.1.0.3.
+.PARAMETER Distribucion
+Carpeta nueva para el paquete. Por defecto se usa dist-windows\StudyPlan.
+#>
 [CmdletBinding()]
 param(
     [string]$Jdk = 'C:\Program Files\Java\jdk-27.0.1.0.3',
@@ -27,7 +41,7 @@ try {
     $entrada = New-Item -ItemType Directory -Path (Join-Path $temporal.FullName 'entrada')
     Copy-Item -LiteralPath (Join-Path $compilacion 'StudyPlan.jar') -Destination $entrada.FullName
 
-    # jpackage expande BINDIR al iniciar el ejecutable.
+    # El lanzador de jpackage expande BINDIR a la carpeta de StudyPlan.exe.
     & $jpackage --type app-image --name StudyPlan --input $entrada.FullName `
         --dest $temporal.FullName --main-jar StudyPlan.jar --main-class studyplan.Main `
         --java-options '-Dstudyplan.datos=$BINDIR/datos'

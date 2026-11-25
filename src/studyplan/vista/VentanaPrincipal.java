@@ -15,6 +15,7 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.SwingConstants;
 
+/** Coordina el menú y las pantallas de StudyPlan dentro de una sola ventana mediante tarjetas. */
 public class VentanaPrincipal extends JFrame {
 
     private static final Color COLOR_MENU = new Color(25, 45, 75);
@@ -34,6 +35,7 @@ public class VentanaPrincipal extends JFrame {
     private PanelEstadisticas panelEstadisticas;
     private PanelConfiguracion panelConfiguracion;
 
+    /** Construye la interfaz y carga la vista de inicio. Debe crearse en el hilo de eventos de Swing. */
     public VentanaPrincipal() {
         super("StudyPlan — Organizador Académico");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
@@ -111,7 +113,6 @@ public class VentanaPrincipal extends JFrame {
         }
         botonSeleccionado = boton;
         botonSeleccionado.setBackground(COLOR_SELECCION);
-        // Se cambia la tarjeta visible dentro de la misma ventana.
         distribucion.show(contenido, seccion);
         if (seccion.equals("Inicio")) {
             panelDashboard.recargar();
@@ -136,6 +137,11 @@ public class VentanaPrincipal extends JFrame {
         }
     }
 
+    /**
+     * Recarga todas las vistas académicas en el hilo de eventos, aunque alguna falle.
+     *
+     * @return si todas las vistas pudieron leer los datos restaurados
+     */
     boolean recargarTrasRestaurar() {
         boolean actualizada = panelMaterias.recargarTrasRestaurar();
         actualizada &= panelTareas.recargarTrasRestaurar();
@@ -147,6 +153,7 @@ public class VentanaPrincipal extends JFrame {
         return actualizada;
     }
 
+    /** Desactiva las operaciones de escritura de materias, tareas y exámenes durante esta sesión. */
     void bloquearEdicion() {
         panelMaterias.bloquearEdicion();
         panelTareas.bloquearEdicion();

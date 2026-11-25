@@ -25,6 +25,7 @@ import studyplan.persistencia.MateriaArchivo;
 import studyplan.persistencia.RutaDatos;
 import studyplan.persistencia.TareaArchivo;
 
+/** Crea y restaura copias locales de los tres CSV académicos. La preferencia de recordatorios se guarda aparte. */
 public class RespaldoServicio {
 
     private static final DateTimeFormatter FORMATO_FECHA =
@@ -39,6 +40,10 @@ public class RespaldoServicio {
         this(RutaDatos.directorio());
     }
 
+    /**
+     * @param directorioDatos carpeta que contiene los CSV activos
+     * @throws IllegalArgumentException si la ruta es nula
+     */
     public RespaldoServicio(Path directorioDatos) {
         if (directorioDatos == null) {
             throw new IllegalArgumentException("La carpeta de datos es obligatoria.");
@@ -47,9 +52,14 @@ public class RespaldoServicio {
     }
 
     /**
-     * Crea un respaldo en una carpeta de destino que ya existe.
-     * Debe ejecutarse sin escrituras simultáneas sobre los datos. Los tres archivos
-     * se leen por separado, por lo que la copia no es una transacción atómica.
+     * Copia y valida los CSV por separado en una carpeta temporal. Si falta un CSV activo,
+     * la copia incluye un archivo con solo el encabezado. Publica la carpeta cuando
+     * los tres CSV se pueden leer. Durante la copia se necesitan datos sin escrituras simultáneas.
+     *
+     * @param directorioDestino carpeta existente donde se creará la copia
+     * @return ruta de la nueva carpeta de respaldo
+     * @throws IllegalArgumentException si el destino es nulo
+     * @throws IOException si falla la copia, la validación de formato o el movimiento final
      */
     public Path crearRespaldo(Path directorioDestino) throws IOException {
         if (directorioDestino == null) {
@@ -86,10 +96,18 @@ public class RespaldoServicio {
     }
 
     /**
-     * Restaura los CSV y devuelve la carpeta de la copia previa.
-     * Debe ejecutarse sin escrituras simultáneas sobre los datos ni el respaldo.
-     * Los tres reemplazos no forman una transacción atómica frente a un corte
-     * de energía o al cierre del proceso. La copia previa queda disponible.
+     * Valida los tres CSV y sus relaciones por ID antes de crear una copia previa de los datos.
+     * Luego reemplaza los archivos uno a uno. Si falla un movimiento, intenta revertir
+     * los cambios con la copia preparada. Un corte de energía o el cierre del proceso
+     * puede interrumpir la secuencia. Se necesitan datos y respaldo sin escrituras simultáneas.
+     *
+     * @param carpetaRespaldo carpeta existente con los tres CSV que se quieren restaurar
+     * @param destinoCopiaPrevia carpeta existente, fuera del respaldo seleccionado, para guardar la copia previa
+     * @return ruta de la carpeta que se creó para la copia previa
+     * @throws IllegalArgumentException si falta alguna ruta
+     * @throws IOException si falla la validación, la copia previa o el reemplazo
+     * @throws RestauracionConCambiosException si la reversión queda incompleta o falla la limpieza
+     *         después de restaurar
      */
     public Path restaurarRespaldo(Path carpetaRespaldo, Path destinoCopiaPrevia) throws IOException {
         if (carpetaRespaldo == null || destinoCopiaPrevia == null) {
@@ -123,6 +141,7 @@ public class RespaldoServicio {
                     existentes.add(nombre);
                 }
             }
+            // La copia previa tiene los tres CSV. Guardar cuáles existían permite recuperar también su ausencia.
             copiaPrevia = crearRespaldo(destinoPrevio);
             for (String nombre : existentes) {
                 copiarCsv(copiaPrevia.resolve(nombre), temporal.resolve("anterior-" + nombre));

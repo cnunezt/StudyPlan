@@ -17,6 +17,7 @@ import java.util.Arrays;
 import java.util.List;
 import studyplan.modelo.Examen;
 
+/** Convierte entre objetos de exámenes y el CSV local en UTF-8. */
 public class ExamenArchivo {
 
     private static final List<String> ENCABEZADO_ANTERIOR = Arrays.asList(
@@ -25,10 +26,17 @@ public class ExamenArchivo {
             "id", "materiaId", "titulo", "fecha", "hora", "temas", "realizado", "horaFin");
     private final Path ruta;
 
+    /** Usa {@code examenes.csv} dentro de {@link RutaDatos#directorio()}. */
     public ExamenArchivo() {
         this(RutaDatos.directorio().resolve("examenes.csv"));
     }
 
+    /**
+     * Usa un archivo CSV en una ruta explícita.
+     *
+     * @param ruta CSV de exámenes
+     * @throws IllegalArgumentException si la ruta es {@code null}
+     */
     public ExamenArchivo(Path ruta) {
         if (ruta == null) {
             throw new IllegalArgumentException("La ruta no puede ser null.");
@@ -36,6 +44,14 @@ public class ExamenArchivo {
         this.ruta = ruta;
     }
 
+    /**
+     * Lee los registros en el orden del archivo.
+     * Acepta el encabezado anterior sin {@code horaFin} y el actual con esa columna opcional por fila.
+     * Un campo de fin vacío se interpreta como hora de finalización sin especificar.
+     *
+     * @return registros leídos o una lista vacía si el archivo no existe
+     * @throws IOException si el archivo no se puede leer o su contenido es inválido
+     */
     public List<Examen> cargar() throws IOException {
         BufferedReader lector;
         try {
@@ -91,6 +107,15 @@ public class ExamenArchivo {
         return examenes;
     }
 
+    /**
+     * Valida los datos, crea el directorio padre si hace falta y escribe el CSV completo
+     * en un temporal junto al destino. Si el sistema no admite el movimiento atómico,
+     * intenta un reemplazo ordinario, que puede dejar el destino en estado indefinido si falla.
+     * Siempre escribe el encabezado actual y deja vacío el campo {@code horaFin} si falta.
+     *
+     * @param examenes registros que reemplazarán el contenido del CSV
+     * @throws IOException si faltan campos obligatorios o la hora final no es posterior al inicio, o si falla la escritura o el reemplazo
+     */
     public void guardar(List<Examen> examenes) throws IOException {
         if (examenes == null) {
             throw new IOException("La lista de exámenes no puede ser null.");
