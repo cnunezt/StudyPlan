@@ -8,7 +8,6 @@ import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -22,7 +21,7 @@ public class MateriaArchivo {
     private final Path ruta;
 
     public MateriaArchivo() {
-        this(Paths.get("datos", "materias.csv"));
+        this(RutaDatos.directorio().resolve("materias.csv"));
     }
 
     public MateriaArchivo(Path ruta) {

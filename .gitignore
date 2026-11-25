@@ -3,6 +3,7 @@
 bin/
 out/
 /dist/
+/dist-windows/
 
 # Datos locales: conservar únicamente el marcador de carpeta
 datos/*

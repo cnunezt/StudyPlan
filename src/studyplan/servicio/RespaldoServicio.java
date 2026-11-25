@@ -9,7 +9,6 @@ import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.time.LocalDateTime;
@@ -23,6 +22,7 @@ import studyplan.modelo.Materia;
 import studyplan.modelo.Tarea;
 import studyplan.persistencia.ExamenArchivo;
 import studyplan.persistencia.MateriaArchivo;
+import studyplan.persistencia.RutaDatos;
 import studyplan.persistencia.TareaArchivo;
 
 public class RespaldoServicio {
@@ -36,7 +36,7 @@ public class RespaldoServicio {
     private final Path directorioDatos;
 
     public RespaldoServicio() {
-        this(Paths.get("datos"));
+        this(RutaDatos.directorio());
     }
 
     public RespaldoServicio(Path directorioDatos) {

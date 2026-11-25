@@ -1,0 +1,10 @@
+StudyPlan para Windows con Java incluido
+
+1. Copia o comprime la carpeta completa, incluidas sus subcarpetas.
+2. Si la recibes comprimida, extrae toda la carpeta antes de ejecutarla.
+3. Coloca la carpeta en una ubicacion donde puedas escribir, como Documentos.
+4. Abre StudyPlan.exe. Los datos y la configuracion se guardan en la carpeta
+   datos junto al ejecutable, incluso si lo abres desde un acceso directo.
+   Puedes elegir la ubicacion de tus respaldos desde Configuracion.
+
+Version de Java y arquitectura de Windows incluidas (x86_64 equivale a x64):
