@@ -17,6 +17,7 @@ import javax.swing.JTextArea;
 import studyplan.modelo.ResumenTareas;
 import studyplan.servicio.EstadisticaServicio;
 
+/** Muestra el conteo por estado y una barra de avance de las tareas guardadas. */
 public class PanelEstadisticas extends JPanel {
 
     private static final Color COLOR_FONDO = new Color(244, 247, 251);
@@ -39,6 +40,12 @@ public class PanelEstadisticas extends JPanel {
         this(new EstadisticaServicio());
     }
 
+    /**
+     * Construye el panel con sus dependencias de datos.
+     *
+     * @param estadisticaServicio servicio que calcula el resumen de tareas
+     * @throws IllegalArgumentException si falta alguna dependencia
+     */
     public PanelEstadisticas(EstadisticaServicio estadisticaServicio) {
         if (estadisticaServicio == null) {
             throw new IllegalArgumentException("El servicio de estadísticas no puede ser null.");
@@ -107,6 +114,7 @@ public class PanelEstadisticas extends JPanel {
         contenedor.add(Estilos.desplazarTexto(estado), BorderLayout.CENTER);
     }
 
+    /** Recalcula el avance a partir de los datos guardados y actualiza los indicadores. Se llama desde el hilo de eventos. */
     public void recargar() {
         cargarDatos();
     }

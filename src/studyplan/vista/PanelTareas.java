@@ -31,8 +31,10 @@ import studyplan.modelo.EstadoTarea;
 import studyplan.servicio.TareaServicio;
 import studyplan.servicio.MateriaServicio;
 
+/** Gestiona las tareas y vincula la materia seleccionada mediante su ID aunque la tabla muestre el nombre. */
 public class PanelTareas extends JPanel {
 
+    /** Identifica la acción que motivó la recarga para mostrar el mensaje adecuado si falla. */
     private enum Operacion {
         CARGA, GUARDADO, ELIMINACION, RESTAURACION
     }
@@ -73,6 +75,13 @@ public class PanelTareas extends JPanel {
         this(new TareaServicio(), new MateriaServicio());
     }
 
+    /**
+     * Construye el panel con sus dependencias de datos.
+     *
+     * @param servicio servicio que guarda y carga las tareas
+     * @param materiaServicio origen de las materias del formulario
+     * @throws IllegalArgumentException si falta alguna dependencia
+     */
     public PanelTareas(TareaServicio servicio, MateriaServicio materiaServicio) {
         if (servicio == null || materiaServicio == null) {
             throw new IllegalArgumentException("Los servicios de tareas y materias son obligatorios.");
@@ -301,6 +310,7 @@ public class PanelTareas extends JPanel {
         recargar(Operacion.ELIMINACION);
     }
 
+    /** Vuelve a leer las materias y tareas y actualiza el formulario y la tabla. Se llama desde el hilo de eventos. */
     public void recargar() {
         recargar(Operacion.CARGA);
     }

@@ -33,6 +33,7 @@ import studyplan.servicio.AgendaServicio;
 import studyplan.servicio.EstadisticaServicio;
 import studyplan.servicio.MateriaServicio;
 
+/** Resume el avance de las tareas y los próximos compromisos en la pantalla de inicio. */
 public class PanelDashboard extends JPanel {
 
     private static final Color COLOR_FONDO = new Color(244, 247, 251);
@@ -63,6 +64,15 @@ public class PanelDashboard extends JPanel {
         this(estadisticaServicio, agendaServicio, materiaServicio, new ConfiguracionArchivo());
     }
 
+    /**
+     * Construye la vista con las dependencias indicadas.
+     *
+     * @param estadisticaServicio servicio que calcula el avance
+     * @param agendaServicio origen de próximos compromisos
+     * @param materiaServicio origen de los nombres de materia
+     * @param configuracionArchivo origen de la duración del periodo
+     * @throws IllegalArgumentException si falta alguna dependencia
+     */
     public PanelDashboard(EstadisticaServicio estadisticaServicio, AgendaServicio agendaServicio,
             MateriaServicio materiaServicio, ConfiguracionArchivo configuracionArchivo) {
         if (estadisticaServicio == null || agendaServicio == null || materiaServicio == null) {
@@ -126,6 +136,7 @@ public class PanelDashboard extends JPanel {
         add(ContenidoDesplazable.crear(tarjetas, true), BorderLayout.CENTER);
     }
 
+    /** Actualiza el avance y los compromisos con los datos y la preferencia guardados. Se llama desde el hilo de eventos. */
     public void recargar() {
         cargarDatos();
     }
@@ -258,6 +269,7 @@ public class PanelDashboard extends JPanel {
         return texto;
     }
 
+    /** Agrupa una tabla de compromisos con su mensaje de estado. */
     private static class Seccion extends JPanel {
         private final JTextArea periodo = crearTexto(2);
         private final JTextArea estado = crearTexto(2);

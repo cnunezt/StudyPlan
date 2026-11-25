@@ -7,12 +7,24 @@ import java.io.Writer;
 import java.util.ArrayList;
 import java.util.List;
 
-// La codificación se elige al abrir el Reader o Writer.
+/**
+ * Lee y escribe registros CSV separados por comas. La codificación se elige al abrir
+ * el lector o escritor. Cada archivo de persistencia interpreta sus propios encabezados.
+ */
 public final class CsvUtil {
 
     private CsvUtil() {
     }
 
+    /**
+     * Lee hasta el fin de la entrada. Acepta terminaciones LF, CRLF y CR, y conserva
+     * comas y saltos de línea entre comillas. Dos comillas consecutivas en un campo
+     * entrecomillado representan una comilla literal.
+     *
+     * @param lector entrada que el llamador debe cerrar
+     * @return registros en orden, con una lista de campos por registro
+     * @throws IOException si hay un error de lectura o las comillas son inválidas
+     */
     public static List<List<String>> leer(Reader lector) throws IOException {
         PushbackReader entrada = new PushbackReader(lector, 1);
         List<List<String>> registros = new ArrayList<>();
@@ -82,6 +94,14 @@ public final class CsvUtil {
         return registros;
     }
 
+    /**
+     * Termina cada registro con LF y entrecomilla campos que contienen comas, comillas
+     * o saltos de línea. Duplica las comillas internas.
+     *
+     * @param escritor salida que el llamador debe cerrar
+     * @param registros filas en orden, incluido el encabezado si corresponde
+     * @throws IOException si falla la escritura, hay una fila sin campos o se recibe un valor nulo
+     */
     public static void escribir(Writer escritor, List<List<String>> registros) throws IOException {
         if (registros == null) {
             throw new IOException("La lista de registros no puede ser null.");

@@ -25,8 +25,10 @@ import javax.swing.table.DefaultTableModel;
 import studyplan.modelo.Materia;
 import studyplan.servicio.MateriaServicio;
 
+/** Permite administrar las materias con un formulario y una tabla vinculada al catálogo. */
 public class PanelMaterias extends JPanel {
 
+    /** Identifica la acción que motivó la recarga para mostrar el mensaje adecuado si falla. */
     private enum Operacion {
         CARGA, GUARDADO, ELIMINACION, RESTAURACION
     }
@@ -62,6 +64,12 @@ public class PanelMaterias extends JPanel {
         this(new MateriaServicio());
     }
 
+    /**
+     * Construye el formulario y carga el catálogo de inmediato.
+     *
+     * @param servicio servicio que carga y guarda las materias
+     * @throws IllegalArgumentException si falta alguna dependencia
+     */
     public PanelMaterias(MateriaServicio servicio) {
         if (servicio == null) {
             throw new IllegalArgumentException("El servicio de materias no puede ser null.");

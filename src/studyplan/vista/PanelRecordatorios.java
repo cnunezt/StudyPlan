@@ -25,6 +25,7 @@ import studyplan.persistencia.ConfiguracionArchivo;
 import studyplan.servicio.AgendaServicio;
 import studyplan.servicio.MateriaServicio;
 
+/** Agrupa tareas vencidas, próximas entregas y próximos exámenes en pestañas de consulta. */
 public class PanelRecordatorios extends JPanel {
 
     private static final Color COLOR_FONDO = new Color(244, 247, 251);
@@ -48,6 +49,14 @@ public class PanelRecordatorios extends JPanel {
         this(agendaServicio, materiaServicio, new ConfiguracionArchivo());
     }
 
+    /**
+     * Construye el panel con las dependencias indicadas.
+     *
+     * @param agendaServicio servicio de consultas por fecha
+     * @param materiaServicio origen de los nombres de materia
+     * @param configuracionArchivo origen de la duración del periodo
+     * @throws IllegalArgumentException si falta alguna dependencia
+     */
     public PanelRecordatorios(AgendaServicio agendaServicio, MateriaServicio materiaServicio,
             ConfiguracionArchivo configuracionArchivo) {
         if (agendaServicio == null || materiaServicio == null) {
@@ -91,6 +100,7 @@ public class PanelRecordatorios extends JPanel {
         add(ContenidoDesplazable.crear(pestanas, true), BorderLayout.CENTER);
     }
 
+    /** Actualiza los compromisos y el intervalo de fechas con la hora local y la preferencia guardada. Se llama desde el hilo de eventos. */
     public void recargar() {
         cargarDatos();
     }
@@ -196,6 +206,7 @@ public class PanelRecordatorios extends JPanel {
         return texto;
     }
 
+    /** Agrupa una tabla de compromisos con su mensaje de estado. */
     private static class Seccion extends JPanel {
         private final DefaultTableModel modelo;
         private final JTextArea estado = crearTexto(3);

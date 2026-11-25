@@ -1,5 +1,8 @@
 @echo off
 setlocal EnableExtensions DisableDelayedExpansion
+rem Inicia StudyPlan.jar con Java 17 o posterior. Busca JAVA_HOME y luego PATH.
+rem Usa la carpeta del lanzador como directorio de trabajo, incluso desde un acceso directo.
+rem Crea datos si falta y devuelve el resultado de Java tras restaurar el directorio anterior.
 
 pushd "%~dp0" || (
     echo No se pudo abrir la carpeta de StudyPlan.

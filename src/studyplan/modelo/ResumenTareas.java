@@ -1,5 +1,6 @@
 package studyplan.modelo;
 
+/** Resultado inmutable con el total, el conteo por estado y el porcentaje de tareas completadas. */
 public class ResumenTareas {
 
     private final int total;
@@ -33,6 +34,7 @@ public class ResumenTareas {
         return completadas;
     }
 
+    /** Devuelve el porcentaje calculado en escala de 0 a 100 cuando el resumen proviene del servicio. */
     public double getPorcentajeCompletado() {
         return porcentajeCompletado;
     }

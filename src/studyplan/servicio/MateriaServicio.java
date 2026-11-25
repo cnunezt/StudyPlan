@@ -10,6 +10,7 @@ import studyplan.persistencia.ExamenArchivo;
 import studyplan.persistencia.MateriaArchivo;
 import studyplan.persistencia.TareaArchivo;
 
+/** Gestiona el catálogo de materias y protege las referencias de tareas y exámenes. */
 public class MateriaServicio {
 
     private final MateriaArchivo archivo;
@@ -24,6 +25,12 @@ public class MateriaServicio {
         this(archivo, new TareaArchivo(), new ExamenArchivo());
     }
 
+    /**
+     * @param archivo archivo de materias
+     * @param tareaArchivo archivo de tareas consultado al eliminar una materia
+     * @param examenArchivo archivo de exámenes consultado al eliminar una materia
+     * @throws IllegalArgumentException si falta alguna dependencia
+     */
     public MateriaServicio(MateriaArchivo archivo, TareaArchivo tareaArchivo, ExamenArchivo examenArchivo) {
         if (archivo == null) {
             throw new IllegalArgumentException("El archivo de materias no puede ser null.");
@@ -36,15 +43,35 @@ public class MateriaServicio {
         this.examenArchivo = examenArchivo;
     }
 
+    /**
+     * @return materias en el orden del CSV o una lista vacía si el archivo no existe
+     * @throws IOException si el archivo no se puede leer o contiene datos inválidos
+     */
     public List<Materia> listar() throws IOException {
         return archivo.cargar();
     }
 
+    /**
+     * @param id identificador exacto que se quiere buscar
+     * @return materia cuyo ID coincide
+     * @throws IllegalArgumentException si el ID está vacío o no existe
+     * @throws IOException si falla la lectura del CSV
+     */
     public Materia buscarPorId(String id) throws IOException {
         validarId(id);
         return buscarEnLista(archivo.cargar(), id);
     }
 
+    /**
+     * Crea y guarda una materia con un ID nuevo.
+     *
+     * @param nombre nombre visible, obligatorio y sin espacios exteriores al guardarse
+     * @param profesor nombre del profesor, recortado o vacío si es nulo
+     * @param descripcion descripción, que se guarda vacía si es nula
+     * @return materia que se guardó
+     * @throws IllegalArgumentException si el nombre está vacío
+     * @throws IOException si falla la lectura o escritura de los CSV
+     */
     public Materia agregar(String nombre, String profesor, String descripcion) throws IOException {
         String nombreLimpio = validarNombre(nombre);
         List<Materia> materias = archivo.cargar();
@@ -55,13 +82,23 @@ public class MateriaServicio {
         return materia;
     }
 
+    /**
+     * Edita la materia, conserva su ID y vuelve a guardar el CSV.
+     *
+     * @param id identificador exacto del registro
+     * @param nombre nombre visible, obligatorio y sin espacios exteriores al guardarse
+     * @param profesor nombre del profesor, recortado o vacío si es nulo
+     * @param descripcion descripción, que se guarda vacía si es nula
+     * @return materia con los cambios guardados
+     * @throws IllegalArgumentException si el ID es inválido o no existe, o si el nombre está vacío
+     * @throws IOException si falla la lectura o escritura de los CSV
+     */
     public Materia actualizar(String id, String nombre, String profesor, String descripcion)
             throws IOException {
         validarId(id);
         String nombreLimpio = validarNombre(nombre);
         List<Materia> materias = archivo.cargar();
         Materia materia = buscarEnLista(materias, id);
-        // Solo cambian los datos editables; el ID se conserva.
         materia.setNombre(nombreLimpio);
         materia.setProfesor(limpiarProfesor(profesor));
         materia.setDescripcion(descripcion == null ? "" : descripcion);
@@ -69,6 +106,14 @@ public class MateriaServicio {
         return materia;
     }
 
+    /**
+     * Elimina la materia del CSV.
+     * Antes revisa los ID de materia de todas las tareas y exámenes.
+     *
+     * @param id identificador exacto del registro
+     * @throws IllegalArgumentException si el ID está vacío o no existe o está referenciado
+     * @throws IOException si falla la lectura o escritura de los CSV
+     */
     public void eliminar(String id) throws IOException {
         validarId(id);
         List<Materia> materias = archivo.cargar();

@@ -1,6 +1,6 @@
 package studyplan.modelo;
 
-// Representa una materia del plan de estudio.
+/** Materia identificada por un ID estable que tareas y exámenes usan como referencia. */
 public class Materia {
 
     private final String id;
@@ -8,6 +8,14 @@ public class Materia {
     private String profesor;
     private String descripcion;
 
+    /**
+     * Crea la materia con los valores recibidos. El servicio valida los datos al registrarla.
+     *
+     * @param id identificador que se conserva aunque cambie el nombre
+     * @param nombre nombre visible de la materia
+     * @param profesor nombre del profesor
+     * @param descripcion descripción de la materia
+     */
     public Materia(String id, String nombre, String profesor, String descripcion) {
         this.id = id;
         this.nombre = nombre;

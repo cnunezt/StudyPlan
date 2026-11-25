@@ -11,6 +11,7 @@ import java.nio.file.StandardCopyOption;
 import java.util.Properties;
 import studyplan.modelo.Configuracion;
 
+/** Lee y guarda la preferencia de recordatorios como una propiedad de texto en UTF-8. */
 public class ConfiguracionArchivo {
 
     private static final String DIAS_RECORDATORIOS = "diasRecordatorios";
@@ -20,6 +21,12 @@ public class ConfiguracionArchivo {
         this(RutaDatos.directorio().resolve("configuracion.txt"));
     }
 
+    /**
+     * Usa una ruta de configuración explícita.
+     *
+     * @param ruta archivo de propiedades
+     * @throws IllegalArgumentException si la ruta es {@code null}
+     */
     public ConfiguracionArchivo(Path ruta) {
         if (ruta == null) {
             throw new IllegalArgumentException("La ruta no puede ser null.");
@@ -27,6 +34,12 @@ public class ConfiguracionArchivo {
         this.ruta = ruta;
     }
 
+    /**
+     * Lee y valida la propiedad {@code diasRecordatorios}.
+     *
+     * @return preferencia guardada o valor predeterminado si el archivo no existe
+     * @throws IOException si el archivo existente no se puede leer o la propiedad es inválida
+     */
     public Configuracion cargar() throws IOException {
         BufferedReader lector;
         try {
@@ -56,6 +69,15 @@ public class ConfiguracionArchivo {
         }
     }
 
+    /**
+     * Comprueba que la configuración anterior se pueda leer, crea el directorio padre
+     * si hace falta y escribe un temporal junto al destino. Exige que el movimiento
+     * de reemplazo sea atómico.
+     *
+     * @param configuracion preferencia que se guardará
+     * @throws IOException si es nula, la configuración anterior es inválida o falla la escritura
+     *         o el reemplazo, incluido el caso en que no se admite el movimiento atómico
+     */
     public void guardar(Configuracion configuracion) throws IOException {
         if (configuracion == null) {
             throw new IOException("La configuración no puede ser null.");
@@ -71,7 +93,6 @@ public class ConfiguracionArchivo {
                 escritor.write(DIAS_RECORDATORIOS + "=" + configuracion.getDiasRecordatorios());
                 escritor.newLine();
             }
-            // El reemplazo atómico protege el archivo anterior si falla el movimiento.
             Files.move(temporal, destino, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
         } catch (IOException | RuntimeException excepcion) {
             try {

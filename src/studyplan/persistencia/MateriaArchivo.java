@@ -14,16 +14,24 @@ import java.util.Arrays;
 import java.util.List;
 import studyplan.modelo.Materia;
 
+/** Convierte entre objetos de materias y el CSV local en UTF-8. */
 public class MateriaArchivo {
 
     private static final List<String> ENCABEZADO =
             Arrays.asList("id", "nombre", "profesor", "descripcion");
     private final Path ruta;
 
+    /** Usa {@code materias.csv} dentro de {@link RutaDatos#directorio()}. */
     public MateriaArchivo() {
         this(RutaDatos.directorio().resolve("materias.csv"));
     }
 
+    /**
+     * Usa un archivo CSV en una ruta explícita.
+     *
+     * @param ruta CSV de materias
+     * @throws IllegalArgumentException si la ruta es {@code null}
+     */
     public MateriaArchivo(Path ruta) {
         if (ruta == null) {
             throw new IllegalArgumentException("La ruta no puede ser null.");
@@ -31,6 +39,13 @@ public class MateriaArchivo {
         this.ruta = ruta;
     }
 
+    /**
+     * Lee los registros en el orden del archivo.
+     * Valida el encabezado y la cantidad de campos por registro.
+     *
+     * @return registros leídos o una lista vacía si el archivo no existe
+     * @throws IOException si el archivo no se puede leer o su contenido es inválido
+     */
     public List<Materia> cargar() throws IOException {
         BufferedReader lector;
         try {
@@ -61,6 +76,14 @@ public class MateriaArchivo {
         return materias;
     }
 
+    /**
+     * Valida los datos, crea el directorio padre si hace falta y escribe el CSV completo
+     * en un temporal junto al destino. Si el sistema no admite el movimiento atómico,
+     * intenta un reemplazo ordinario, que puede dejar el destino en estado indefinido si falla.
+     *
+     * @param materias registros que reemplazarán el contenido del CSV
+     * @throws IOException si hay valores nulos, o si falla la escritura o el reemplazo
+     */
     public void guardar(List<Materia> materias) throws IOException {
         if (materias == null) {
             throw new IOException("La lista de materias no puede ser null.");

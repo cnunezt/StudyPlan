@@ -2,9 +2,9 @@ package studyplan.modelo;
 
 import java.time.LocalDate;
 
+/** Actividad con fecha de entrega, prioridad y estado, vinculada a una materia por su ID. */
 public class Tarea {
 
-    // El identificador se recibe y se conserva durante toda la vida de la tarea.
     private final String id;
     private String materiaId;
     private String titulo;
@@ -13,6 +13,17 @@ public class Tarea {
     private Prioridad prioridad;
     private EstadoTarea estado;
 
+    /**
+     * Crea la tarea con los valores recibidos. El servicio valida la materia y los datos al guardarla.
+     *
+     * @param id identificador estable de esta tarea
+     * @param materiaId identificador de la materia asociada
+     * @param titulo título visible
+     * @param descripcion detalle de la actividad
+     * @param fechaEntrega día de entrega
+     * @param prioridad nivel de prioridad
+     * @param estado estado de avance
+     */
     public Tarea(String id, String materiaId, String titulo, String descripcion,
             LocalDate fechaEntrega, Prioridad prioridad, EstadoTarea estado) {
         this.id = id;

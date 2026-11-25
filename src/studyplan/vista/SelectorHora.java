@@ -16,6 +16,10 @@ import javax.swing.JSpinner;
 import javax.swing.event.ChangeListener;
 import javax.swing.text.DefaultFormatterFactory;
 
+/**
+ * Edita horas en formato de 24 horas con dos controles independientes. Al pasar de 59 a 0
+ * minutos, la hora no cambia. Solo se obtiene una hora cuando ambos campos tienen valor.
+ */
 public class SelectorHora extends JPanel {
 
     private static final Font FUENTE = Estilos.fuente(Font.PLAIN, 16);
@@ -25,6 +29,11 @@ public class SelectorHora extends JPanel {
     private final JLabel estado = new JLabel("Sin especificar");
     private LocalTime horaCargada;
 
+    /**
+     * Crea un selector vacío.
+     *
+     * @param nombre base de las etiquetas accesibles para horas y minutos
+     */
     public SelectorHora(String nombre) {
         super(new FlowLayout(FlowLayout.LEFT, 0, 0));
         setOpaque(false);
@@ -86,6 +95,7 @@ public class SelectorHora extends JPanel {
         return spinner;
     }
 
+    /** Confirma el texto escrito en ambos controles o avisa y enfoca el primer campo inválido. */
     boolean confirmarEdicion() {
         return confirmarEdicion(horas) && confirmarEdicion(minutos);
     }
@@ -111,6 +121,11 @@ public class SelectorHora extends JPanel {
         return false;
     }
 
+    /**
+     * Lee los valores ya confirmados en los controles.
+     *
+     * @return hora confirmada, con la precisión cargada si sigue intacta, o {@code null} si falta un campo
+     */
     public LocalTime getHora() {
         if (horaCargada != null) {
             return horaCargada;
@@ -123,6 +138,11 @@ public class SelectorHora extends JPanel {
         return LocalTime.of(hora, minuto);
     }
 
+    /**
+     * Muestra horas y minutos y conserva el valor original hasta que cambie uno de los controles.
+     *
+     * @param hora hora que se cargará, o {@code null} para vaciar ambos controles
+     */
     public void setHora(LocalTime hora) {
         horas.setValue(hora == null ? null : hora.getHour());
         minutos.setValue(hora == null ? null : hora.getMinute());
@@ -149,6 +169,7 @@ public class SelectorHora extends JPanel {
         return ((JSpinner.DefaultEditor) spinner.getEditor()).getTextField();
     }
 
+    /** Recorre un intervalo cerrado. Desde vacío, avanzar elige el mínimo y retroceder el máximo. */
     private static final class ModeloCircular extends AbstractSpinnerModel {
 
         private final int maximo;

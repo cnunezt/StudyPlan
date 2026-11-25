@@ -34,6 +34,7 @@ import studyplan.modelo.Tarea;
 import studyplan.servicio.AgendaServicio;
 import studyplan.servicio.MateriaServicio;
 
+/** Presenta el mes en una cuadrícula, destaca los días con pendientes y muestra el detalle de la fecha seleccionada. */
 public class PanelCalendario extends JPanel {
 
     private static final Color COLOR_FONDO = new Color(244, 247, 251);
@@ -65,6 +66,13 @@ public class PanelCalendario extends JPanel {
         this(new AgendaServicio(), new MateriaServicio());
     }
 
+    /**
+     * Construye el panel con sus dependencias de datos.
+     *
+     * @param agendaServicio consulta del mes y de las actividades del día
+     * @param materiaServicio origen de los nombres de materia
+     * @throws IllegalArgumentException si falta alguna dependencia
+     */
     public PanelCalendario(AgendaServicio agendaServicio, MateriaServicio materiaServicio) {
         if (agendaServicio == null || materiaServicio == null) {
             throw new IllegalArgumentException("Los servicios de agenda y materias son obligatorios.");
@@ -225,6 +233,7 @@ public class PanelCalendario extends JPanel {
         return boton;
     }
 
+    /** Recarga el calendario y el detalle del día seleccionado, o informa si falla la lectura. Se llama desde el hilo de eventos. */
     public void recargar() {
         cargarDatos();
     }

@@ -36,6 +36,7 @@ import studyplan.persistencia.ConfiguracionArchivo;
 import studyplan.servicio.RespaldoServicio;
 import studyplan.servicio.RespaldoServicio.RestauracionConCambiosException;
 
+/** Edita la preferencia de recordatorios y coordina la creación y restauración de respaldos. */
 public class PanelConfiguracion extends JPanel {
 
     private static final Color COLOR_FONDO = new Color(244, 247, 251);
@@ -61,6 +62,13 @@ public class PanelConfiguracion extends JPanel {
         this(respaldoServicio, new ConfiguracionArchivo());
     }
 
+    /**
+     * Construye el panel con sus dependencias de datos.
+     *
+     * @param respaldoServicio servicio que copia y restaura los CSV
+     * @param configuracionArchivo archivo de preferencias que se lee y se guarda
+     * @throws IllegalArgumentException si falta alguna dependencia
+     */
     public PanelConfiguracion(RespaldoServicio respaldoServicio, ConfiguracionArchivo configuracionArchivo) {
         if (respaldoServicio == null) {
             throw new IllegalArgumentException("El servicio de respaldos es obligatorio.");
@@ -178,6 +186,7 @@ public class PanelConfiguracion extends JPanel {
         return texto;
     }
 
+    /** Lee la preferencia guardada y deshabilita su edición si falla la lectura. Se llama desde el hilo de eventos. */
     public void recargar() {
         JFormattedTextField campo = ((JSpinner.DefaultEditor) diasRecordatorios.getEditor()).getTextField();
         try {
@@ -260,6 +269,11 @@ public class PanelConfiguracion extends JPanel {
         return carpeta.toPath().toAbsolutePath();
     }
 
+    /**
+     * Ejecuta la operación de archivos fuera del hilo de eventos. El diálogo modal
+     * bloquea la interacción con la ventana mientras dura el trabajo. {@code done}
+     * vuelve al hilo de eventos para recargar, informar errores y reactivar los controles.
+     */
     private void ejecutarRespaldo(boolean restaurar, OperacionRespaldo operacion) {
         Window ventana = SwingUtilities.getWindowAncestor(this);
         JFrame marco = ventana instanceof JFrame ? (JFrame) ventana : null;
