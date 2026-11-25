@@ -10,19 +10,27 @@ public class Examen {
     private String materiaId;
     private String titulo;
     private LocalDate fecha;
-    private LocalTime hora;
+    private LocalTime horaInicio;
+    private LocalTime horaFin;
     private String temas;
     private boolean realizado;
 
+    // Un examen de un archivo anterior puede carecer de hora de finalización.
     public Examen(String id, String materiaId, String titulo, LocalDate fecha,
-            LocalTime hora, String temas, boolean realizado) {
+            LocalTime horaInicio, String temas, boolean realizado) {
         this.id = id;
         this.materiaId = materiaId;
         this.titulo = titulo;
         this.fecha = fecha;
-        this.hora = hora;
+        this.horaInicio = horaInicio;
         this.temas = temas;
         this.realizado = realizado;
+    }
+
+    public Examen(String id, String materiaId, String titulo, LocalDate fecha,
+            LocalTime horaInicio, LocalTime horaFin, String temas, boolean realizado) {
+        this(id, materiaId, titulo, fecha, horaInicio, temas, realizado);
+        this.horaFin = validarHoraFin(horaFin);
     }
 
     public String getId() {
@@ -54,11 +62,34 @@ public class Examen {
     }
 
     public LocalTime getHora() {
-        return hora;
+        return getHoraInicio();
     }
 
     public void setHora(LocalTime hora) {
-        this.hora = hora;
+        setHoraInicio(hora);
+    }
+
+    public LocalTime getHoraInicio() {
+        return horaInicio;
+    }
+
+    public void setHoraInicio(LocalTime horaInicio) {
+        this.horaInicio = horaInicio;
+    }
+
+    public LocalTime getHoraFin() {
+        return horaFin;
+    }
+
+    public void setHoraFin(LocalTime horaFin) {
+        this.horaFin = validarHoraFin(horaFin);
+    }
+
+    private static LocalTime validarHoraFin(LocalTime horaFin) {
+        if (horaFin == null) {
+            throw new IllegalArgumentException("La hora de finalización es obligatoria.");
+        }
+        return horaFin;
     }
 
     public String getTemas() {

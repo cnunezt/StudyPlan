@@ -42,7 +42,6 @@ public class PanelDashboard extends JPanel {
     private static final Color COLOR_ACENTO = new Color(45, 85, 135);
     private static final Font FUENTE = new Font(Font.SANS_SERIF, Font.PLAIN, 16);
     private static final DateTimeFormatter FECHA = DateTimeFormatter.ofPattern("dd/MM/uuuu");
-    private static final DateTimeFormatter HORA = DateTimeFormatter.ofPattern("HH:mm");
 
     private final EstadisticaServicio estadisticaServicio;
     private final AgendaServicio agendaServicio;
@@ -53,7 +52,7 @@ public class PanelDashboard extends JPanel {
     private final JPanel avance = new JPanel(new BorderLayout(0, 12));
     private final JTextArea estadoAvance = crearTexto(3);
     private final Seccion entregas = new Seccion("Próximas entregas", "Título", "Materia", "Fecha");
-    private final Seccion examenes = new Seccion("Próximos exámenes", "Título", "Materia", "Fecha", "Hora");
+    private final Seccion examenes = new Seccion("Próximos exámenes", "Título", "Materia", "Fecha", "Horario");
     private final DecimalFormat porcentaje =
             new DecimalFormat("0.##", DecimalFormatSymbols.getInstance(Locale.ROOT));
 
@@ -223,7 +222,7 @@ public class PanelDashboard extends JPanel {
             for (Examen examen : lista.subList(0, Math.min(5, lista.size()))) {
                 examenes.modelo.addRow(new Object[] {examen.getTitulo(),
                     nombreMateria(nombres, examen.getMateriaId()), examen.getFecha().format(FECHA),
-                    examen.getHora().format(HORA)});
+                    HorarioExamen.formatear(examen)});
             }
             examenes.mostrarMensaje(lista.isEmpty() ? "Sin exámenes en este periodo."
                     : "Mostrando " + Math.min(5, lista.size()) + " de " + lista.size() + " exámenes.");
@@ -295,7 +294,8 @@ public class PanelDashboard extends JPanel {
             tabla.setFillsViewportHeight(true);
             tabla.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
             for (int i = 0; i < columnas.length; i++) {
-                tabla.getColumnModel().getColumn(i).setPreferredWidth(i < 2 ? 200 : 110);
+                int ancho = columnas[i].equals("Horario") ? 210 : i < 2 ? 200 : 110;
+                tabla.getColumnModel().getColumn(i).setPreferredWidth(ancho);
             }
             tabla.setPreferredScrollableViewportSize(new Dimension(0, 140));
             add(new JScrollPane(tabla), BorderLayout.CENTER);

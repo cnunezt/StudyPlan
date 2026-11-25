@@ -38,23 +38,23 @@ public class ExamenServicio {
     }
 
     public Examen agregar(String materiaId, String titulo, LocalDate fecha,
-            LocalTime hora, String temas) throws IOException {
+            LocalTime horaInicio, LocalTime horaFin, String temas) throws IOException {
         String tituloLimpio = validarTitulo(titulo);
-        validarFechaYHora(fecha, hora);
+        validarFechaYHoras(fecha, horaInicio, horaFin);
         materiaServicio.buscarPorId(materiaId);
         List<Examen> examenes = archivo.cargar();
         Examen examen = new Examen(UUID.randomUUID().toString(), materiaId, tituloLimpio,
-                fecha, hora, temas == null ? "" : temas, false);
+                fecha, horaInicio, horaFin, temas == null ? "" : temas, false);
         examenes.add(examen);
         archivo.guardar(examenes);
         return examen;
     }
 
     public Examen actualizar(String id, String materiaId, String titulo, LocalDate fecha,
-            LocalTime hora, String temas, boolean realizado) throws IOException {
+            LocalTime horaInicio, LocalTime horaFin, String temas, boolean realizado) throws IOException {
         validarId(id);
         String tituloLimpio = validarTitulo(titulo);
-        validarFechaYHora(fecha, hora);
+        validarFechaYHoras(fecha, horaInicio, horaFin);
         List<Examen> examenes = archivo.cargar();
         Examen examen = buscarEnLista(examenes, id);
         materiaServicio.buscarPorId(materiaId);
@@ -62,7 +62,8 @@ public class ExamenServicio {
         examen.setMateriaId(materiaId);
         examen.setTitulo(tituloLimpio);
         examen.setFecha(fecha);
-        examen.setHora(hora);
+        examen.setHoraInicio(horaInicio);
+        examen.setHoraFin(horaFin);
         examen.setTemas(temas == null ? "" : temas);
         examen.setRealizado(realizado);
         archivo.guardar(examenes);
@@ -84,12 +85,16 @@ public class ExamenServicio {
         return titulo.trim();
     }
 
-    private void validarFechaYHora(LocalDate fecha, LocalTime hora) {
+    private void validarFechaYHoras(LocalDate fecha, LocalTime horaInicio, LocalTime horaFin) {
         if (fecha == null) {
             throw new IllegalArgumentException("La fecha del examen es obligatoria.");
         }
-        if (hora == null) {
-            throw new IllegalArgumentException("La hora del examen es obligatoria.");
+        if (horaInicio == null || horaFin == null) {
+            throw new IllegalArgumentException("Selecciona la hora de inicio y la hora de finalización.");
+        }
+        if (!horaFin.isAfter(horaInicio)) {
+            throw new IllegalArgumentException(
+                    "La hora de finalización debe ser posterior a la hora de inicio del mismo día.");
         }
     }
 
