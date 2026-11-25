@@ -2,7 +2,6 @@ package studyplan.vista;
 
 import java.awt.BorderLayout;
 import java.awt.Color;
-import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
@@ -23,7 +22,6 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JProgressBar;
 import javax.swing.JScrollPane;
-import javax.swing.JTable;
 import javax.swing.JTextArea;
 import javax.swing.table.DefaultTableModel;
 import studyplan.modelo.Examen;
@@ -40,7 +38,7 @@ public class PanelDashboard extends JPanel {
     private static final Color COLOR_FONDO = new Color(244, 247, 251);
     private static final Color COLOR_TEXTO = new Color(35, 50, 70);
     private static final Color COLOR_ACENTO = new Color(45, 85, 135);
-    private static final Font FUENTE = new Font(Font.SANS_SERIF, Font.PLAIN, 16);
+    private static final Font FUENTE = Estilos.fuente(Font.PLAIN, 16);
     private static final DateTimeFormatter FECHA = DateTimeFormatter.ofPattern("dd/MM/uuuu");
 
     private final EstadisticaServicio estadisticaServicio;
@@ -50,7 +48,7 @@ public class PanelDashboard extends JPanel {
     private final JLabel detalle = new JLabel();
     private final JProgressBar progreso = new JProgressBar(0, 10000);
     private final JPanel avance = new JPanel(new BorderLayout(0, 12));
-    private final JTextArea estadoAvance = crearTexto(3);
+    private final JTextArea estadoAvance = crearTexto(2);
     private final Seccion entregas = new Seccion("Próximas entregas", "Título", "Materia", "Fecha");
     private final Seccion examenes = new Seccion("Próximos exámenes", "Título", "Materia", "Fecha", "Horario");
     private final DecimalFormat porcentaje =
@@ -90,7 +88,7 @@ public class PanelDashboard extends JPanel {
         JLabel titulo = crearTitulo("Inicio", 28);
         cabecera.add(titulo, BorderLayout.CENTER);
         JButton actualizar = new JButton("Actualizar / Reintentar");
-        actualizar.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 14));
+        actualizar.setFont(Estilos.fuente(Font.PLAIN, 14));
         actualizar.setBackground(COLOR_ACENTO);
         actualizar.setForeground(Color.WHITE);
         actualizar.addActionListener(evento -> recargar());
@@ -110,7 +108,7 @@ public class PanelDashboard extends JPanel {
         avance.setVisible(false);
         tarjetaAvance.add(avance, BorderLayout.CENTER);
         estadoAvance.setText("Pulsa Actualizar para consultar.");
-        tarjetaAvance.add(new JScrollPane(estadoAvance), BorderLayout.SOUTH);
+        tarjetaAvance.add(Estilos.desplazarTexto(estadoAvance), BorderLayout.SOUTH);
 
         // Una sola columna conserva el espacio de lectura al reducir la ventana.
         JPanel tarjetas = new JPanel(new GridBagLayout());
@@ -121,17 +119,11 @@ public class PanelDashboard extends JPanel {
         restricciones.fill = GridBagConstraints.HORIZONTAL;
         restricciones.insets = new Insets(0, 0, 16, 0);
         tarjetas.add(tarjetaAvance, restricciones);
+        restricciones.weighty = 1;
+        restricciones.fill = GridBagConstraints.BOTH;
         tarjetas.add(entregas, restricciones);
         tarjetas.add(examenes, restricciones);
-        JPanel contenedor = new JPanel(new BorderLayout());
-        contenedor.setOpaque(false);
-        contenedor.add(tarjetas, BorderLayout.NORTH);
-        JScrollPane desplazamiento = new JScrollPane(contenedor);
-        desplazamiento.setBorder(BorderFactory.createEmptyBorder());
-        desplazamiento.getVerticalScrollBar().setUnitIncrement(16);
-        // Los anchos preferidos de las tablas no fuerzan el ancho del panel.
-        contenedor.setMinimumSize(new Dimension(0, 0));
-        add(desplazamiento, BorderLayout.CENTER);
+        add(ContenidoDesplazable.crear(tarjetas, true), BorderLayout.CENTER);
     }
 
     public void recargar() {
@@ -250,14 +242,14 @@ public class PanelDashboard extends JPanel {
 
     private static JLabel crearTitulo(String texto, int tamano) {
         JLabel etiqueta = new JLabel(texto);
-        etiqueta.setFont(new Font(Font.SANS_SERIF, Font.BOLD, tamano));
+        etiqueta.setFont(Estilos.fuente(Font.BOLD, tamano));
         etiqueta.setForeground(COLOR_TEXTO);
         return etiqueta;
     }
 
     private static JTextArea crearTexto(int filas) {
         JTextArea texto = new JTextArea(filas, 20);
-        texto.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 13));
+        texto.setFont(Estilos.fuente(Font.PLAIN, 13));
         texto.setForeground(COLOR_TEXTO);
         texto.setOpaque(false);
         texto.setEditable(false);
@@ -268,7 +260,7 @@ public class PanelDashboard extends JPanel {
 
     private static class Seccion extends JPanel {
         private final JTextArea periodo = crearTexto(2);
-        private final JTextArea estado = crearTexto(3);
+        private final JTextArea estado = crearTexto(2);
         private final DefaultTableModel modelo;
 
         Seccion(String titulo, String... columnas) {
@@ -278,7 +270,7 @@ public class PanelDashboard extends JPanel {
             JPanel cabecera = new JPanel(new BorderLayout(0, 8));
             cabecera.setOpaque(false);
             cabecera.add(crearTitulo(titulo, 20), BorderLayout.NORTH);
-            cabecera.add(periodo, BorderLayout.CENTER);
+            cabecera.add(Estilos.desplazarTexto(periodo), BorderLayout.CENTER);
             add(cabecera, BorderLayout.NORTH);
             modelo = new DefaultTableModel(columnas, 0) {
                 @Override
@@ -286,20 +278,18 @@ public class PanelDashboard extends JPanel {
                     return false;
                 }
             };
-            JTable tabla = new JTable(modelo);
+            TablaAdaptable tabla = new TablaAdaptable(modelo);
             tabla.setFont(FUENTE);
             tabla.setForeground(COLOR_TEXTO);
-            tabla.setRowHeight(28);
             tabla.getTableHeader().setFont(FUENTE);
-            tabla.setFillsViewportHeight(true);
-            tabla.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
+            int[] anchos = new int[columnas.length];
             for (int i = 0; i < columnas.length; i++) {
-                int ancho = columnas[i].equals("Horario") ? 210 : i < 2 ? 200 : 110;
-                tabla.getColumnModel().getColumn(i).setPreferredWidth(ancho);
+                anchos[i] = columnas[i].equals("Horario") ? 160 : i < 2 ? 160 : 105;
             }
-            tabla.setPreferredScrollableViewportSize(new Dimension(0, 140));
+            tabla.ajustarColumnas(anchos);
+            tabla.mostrarFilas(2);
             add(new JScrollPane(tabla), BorderLayout.CENTER);
-            add(new JScrollPane(estado), BorderLayout.SOUTH);
+            add(Estilos.desplazarTexto(estado), BorderLayout.SOUTH);
             mostrarMensaje("Pulsa Actualizar para consultar.");
         }
 

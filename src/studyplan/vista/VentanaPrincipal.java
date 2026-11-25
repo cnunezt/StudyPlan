@@ -6,11 +6,13 @@ import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.GridLayout;
+import java.awt.Rectangle;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
+import javax.swing.JScrollPane;
 import javax.swing.SwingConstants;
 
 public class VentanaPrincipal extends JFrame {
@@ -36,25 +38,29 @@ public class VentanaPrincipal extends JFrame {
         super("StudyPlan — Organizador Académico");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLayout(new BorderLayout());
-        setSize(1000, 650);
-        setMinimumSize(new Dimension(700, 480));
         setResizable(true);
 
         contenido.setBackground(COLOR_FONDO);
         add(contenido, BorderLayout.CENTER);
         add(crearMenu(), BorderLayout.WEST);
 
-        setLocationRelativeTo(null);
+        Rectangle area = Pantalla.areaUtil(this);
+        int minimoAncho = Math.min(700, area.width);
+        int minimoAlto = Math.min(480, area.height);
+        setMinimumSize(new Dimension(minimoAncho, minimoAlto));
+        int ancho = Math.min(1280, Math.max(minimoAncho, area.width * 85 / 100));
+        int alto = Math.min(850, Math.max(minimoAlto, area.height * 88 / 100));
+        setSize(ancho, alto);
+        Pantalla.centrar(this, area, area);
     }
 
-    private JPanel crearMenu() {
+    private JScrollPane crearMenu() {
         JPanel menu = new JPanel(new BorderLayout(0, 28));
         menu.setBackground(COLOR_MENU);
-        menu.setPreferredSize(new Dimension(220, 0));
         menu.setBorder(BorderFactory.createEmptyBorder(28, 18, 24, 18));
 
         JLabel marca = new JLabel("StudyPlan");
-        marca.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 26));
+        marca.setFont(Estilos.fuente(Font.BOLD, 26));
         marca.setForeground(COLOR_BLANCO);
         menu.add(marca, BorderLayout.NORTH);
 
@@ -75,12 +81,21 @@ public class VentanaPrincipal extends JFrame {
         }
 
         menu.add(botones, BorderLayout.CENTER);
-        return menu;
+        JScrollPane desplazamiento = ContenidoDesplazable.crear(menu, false);
+        desplazamiento.setOpaque(true);
+        desplazamiento.setBackground(COLOR_MENU);
+        desplazamiento.getViewport().setOpaque(true);
+        desplazamiento.getViewport().setBackground(COLOR_MENU);
+        desplazamiento.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+        Dimension preferido = desplazamiento.getPreferredSize();
+        int ancho = Math.max(220, preferido.width + desplazamiento.getVerticalScrollBar().getPreferredSize().width);
+        desplazamiento.setPreferredSize(new Dimension(ancho, preferido.height));
+        return desplazamiento;
     }
 
     private JButton crearBoton(String seccion) {
         JButton boton = new JButton(seccion);
-        boton.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 16));
+        boton.setFont(Estilos.fuente(Font.PLAIN, 16));
         boton.setForeground(COLOR_BLANCO);
         boton.setBackground(COLOR_MENU);
         boton.setOpaque(true);

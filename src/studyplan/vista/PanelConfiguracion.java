@@ -2,7 +2,9 @@ package studyplan.vista;
 
 import java.awt.BorderLayout;
 import java.awt.Color;
+import java.awt.Component;
 import java.awt.Dialog;
+import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.GridLayout;
 import java.awt.Window;
@@ -77,7 +79,7 @@ public class PanelConfiguracion extends JPanel {
         setBorder(BorderFactory.createEmptyBorder(24, 24, 24, 24));
 
         JLabel titulo = new JLabel("Configuración y respaldos");
-        titulo.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 28));
+        titulo.setFont(Estilos.fuente(Font.BOLD, 28));
         titulo.setForeground(COLOR_TEXTO);
         add(titulo, BorderLayout.NORTH);
 
@@ -85,16 +87,7 @@ public class PanelConfiguracion extends JPanel {
         tarjetas.setOpaque(false);
         tarjetas.add(crearPreferencia(), BorderLayout.NORTH);
         tarjetas.add(crearRespaldos(), BorderLayout.CENTER);
-        JPanel contenido = new JPanel(new BorderLayout());
-        contenido.setOpaque(false);
-        contenido.add(tarjetas, BorderLayout.NORTH);
-        JScrollPane desplazamiento = new JScrollPane(contenido);
-        desplazamiento.setBorder(BorderFactory.createEmptyBorder());
-        desplazamiento.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
-        desplazamiento.getVerticalScrollBar().setUnitIncrement(16);
-        desplazamiento.getViewport().setOpaque(false);
-        desplazamiento.setOpaque(false);
-        add(desplazamiento, BorderLayout.CENTER);
+        add(ContenidoDesplazable.crear(tarjetas, false), BorderLayout.CENTER);
     }
 
     private JPanel crearPreferencia() {
@@ -117,13 +110,13 @@ public class PanelConfiguracion extends JPanel {
         }));
 
         JLabel etiqueta = new JLabel("Días para mostrar próximos compromisos");
-        etiqueta.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 16));
+        etiqueta.setFont(Estilos.fuente(Font.PLAIN, 16));
         etiqueta.setForeground(COLOR_TEXTO);
         etiqueta.setLabelFor(campo);
-        JPanel entrada = new JPanel(new BorderLayout(8, 0));
+        JPanel entrada = new JPanel(new BorderLayout(0, 4));
         entrada.setOpaque(false);
-        entrada.add(etiqueta, BorderLayout.CENTER);
-        entrada.add(diasRecordatorios, BorderLayout.EAST);
+        entrada.add(etiqueta, BorderLayout.NORTH);
+        entrada.add(diasRecordatorios, BorderLayout.WEST);
 
         botonGuardar.addActionListener(evento -> guardarConfiguracion());
         JPanel acciones = new JPanel(new BorderLayout(0, 8));
@@ -132,26 +125,26 @@ public class PanelConfiguracion extends JPanel {
         botones.setOpaque(false);
         botones.add(botonGuardar, BorderLayout.WEST);
         acciones.add(botones, BorderLayout.NORTH);
-        acciones.add(estadoConfiguracion, BorderLayout.CENTER);
+        acciones.add(Estilos.desplazarTexto(estadoConfiguracion), BorderLayout.CENTER);
 
         JPanel tarjeta = crearTarjeta();
         tarjeta.add(entrada, BorderLayout.NORTH);
-        tarjeta.add(crearTexto("Incluye hoy. Por ejemplo, 7 muestra hoy y los siguientes 6 días.", 2, 16),
-                BorderLayout.CENTER);
+        JTextArea ayuda = crearTexto("Incluye hoy. Por ejemplo, 7 muestra hoy y los siguientes 6 días.", 2, 16);
+        tarjeta.add(Estilos.desplazarTexto(ayuda), BorderLayout.CENTER);
         tarjeta.add(acciones, BorderLayout.SOUTH);
         return tarjeta;
     }
 
     private JPanel crearRespaldos() {
         JTextArea explicacion = crearTexto("El respaldo guarda tus materias, tareas y exámenes.\n"
-                + "El respaldo no incluye la preferencia de días.", 2, 16);
+                + "El respaldo no incluye la preferencia de días.", 3, 16);
 
         botonCrear.addActionListener(evento -> solicitarCreacion());
         botonRestaurar.addActionListener(evento -> solicitarRestauracion());
         JPanel botones = new JPanel(new GridLayout(1, 2, 8, 0));
         botones.setOpaque(false);
         for (JButton boton : new JButton[] {botonCrear, botonRestaurar}) {
-            boton.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 14));
+            boton.setFont(Estilos.fuente(Font.PLAIN, 14));
             boton.setBackground(COLOR_ACENTO);
             boton.setForeground(Color.WHITE);
             botones.add(boton);
@@ -162,7 +155,7 @@ public class PanelConfiguracion extends JPanel {
         acciones.add(botones, BorderLayout.WEST);
 
         JPanel tarjeta = crearTarjeta();
-        tarjeta.add(explicacion, BorderLayout.CENTER);
+        tarjeta.add(Estilos.desplazarTexto(explicacion), BorderLayout.CENTER);
         tarjeta.add(acciones, BorderLayout.SOUTH);
         return tarjeta;
     }
@@ -176,7 +169,7 @@ public class PanelConfiguracion extends JPanel {
 
     private static JTextArea crearTexto(String contenido, int filas, int tamano) {
         JTextArea texto = new JTextArea(contenido, filas, 20);
-        texto.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, tamano));
+        texto.setFont(Estilos.fuente(Font.PLAIN, tamano));
         texto.setForeground(COLOR_TEXTO);
         texto.setOpaque(false);
         texto.setEditable(false);
@@ -236,15 +229,23 @@ public class PanelConfiguracion extends JPanel {
         String explicacion = "Se reemplazarán las materias, tareas y exámenes actuales por los del respaldo. "
                 + "Primero se guardará una copia de los datos actuales.";
         String rutas = "Respaldo a restaurar: " + respaldo + "\nCarpeta para la copia previa: " + destino;
-        int respuesta = JOptionPane.showConfirmDialog(this, new Object[] {explicacion, textoCopiable(rutas)},
-                "Confirmar restauración", JOptionPane.YES_NO_CANCEL_OPTION, JOptionPane.WARNING_MESSAGE);
-        if (respuesta == JOptionPane.YES_OPTION) {
+        JOptionPane confirmacion = new JOptionPane(textoCopiable(explicacion + "\n\n" + rutas),
+                JOptionPane.WARNING_MESSAGE, JOptionPane.YES_NO_CANCEL_OPTION);
+        mostrarDialogo(confirmacion, "Confirmar restauración");
+        if (Integer.valueOf(JOptionPane.YES_OPTION).equals(confirmacion.getValue())) {
             ejecutarRespaldo(true, () -> respaldoServicio.restaurarRespaldo(respaldo, destino));
         }
     }
 
     private Path elegirCarpeta(String titulo) {
-        JFileChooser selector = new JFileChooser();
+        JFileChooser selector = new JFileChooser() {
+            @Override
+            protected JDialog createDialog(Component padre) {
+                JDialog dialogo = super.createDialog(padre);
+                Pantalla.ajustarDialogo(dialogo);
+                return dialogo;
+            }
+        };
         selector.setDialogTitle(titulo);
         selector.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
         selector.setAcceptAllFileFilterUsed(false);
@@ -253,8 +254,7 @@ public class PanelConfiguracion extends JPanel {
         }
         File carpeta = selector.getSelectedFile();
         if (carpeta == null || !carpeta.isDirectory()) {
-            JOptionPane.showMessageDialog(this, "Selecciona una carpeta existente.", titulo,
-                    JOptionPane.ERROR_MESSAGE);
+            mostrarMensaje("Selecciona una carpeta existente.", titulo, JOptionPane.ERROR_MESSAGE);
             return null;
         }
         return carpeta.toPath().toAbsolutePath();
@@ -320,8 +320,7 @@ public class PanelConfiguracion extends JPanel {
                 } else if (restaurar) {
                     mostrarResultadoRestauracion(carpeta, vistaActualizada, detalleVista);
                 } else {
-                    JOptionPane.showMessageDialog(PanelConfiguracion.this,
-                            new Object[] {EXITO, textoCopiable(carpeta.toAbsolutePath().toString())},
+                    mostrarMensaje(EXITO + "\n\n" + carpeta.toAbsolutePath(),
                             "Respaldo", JOptionPane.INFORMATION_MESSAGE);
                 }
             }
@@ -343,24 +342,33 @@ public class PanelConfiguracion extends JPanel {
 
         JPanel contenido = new JPanel(new BorderLayout(0, 12));
         contenido.setBorder(BorderFactory.createEmptyBorder(16, 16, 16, 16));
-        JLabel mensaje = new JLabel(restaurar ? "Guardando la copia previa y restaurando los datos…"
-                : "Copiando materias, tareas y exámenes…");
+        JTextArea mensaje = crearTexto(restaurar ? "Guardando la copia previa y restaurando los datos…"
+                : "Copiando materias, tareas y exámenes…", 2, 14);
+        mensaje.setColumns(38);
         JProgressBar barra = new JProgressBar();
         barra.setIndeterminate(true);
-        contenido.add(mensaje, BorderLayout.NORTH);
-        contenido.add(barra, BorderLayout.CENTER);
+        contenido.add(mensaje, BorderLayout.CENTER);
+        contenido.add(barra, BorderLayout.SOUTH);
         dialogo.setContentPane(contenido);
         dialogo.pack();
-        dialogo.setLocationRelativeTo(this);
+        Pantalla.ajustarDialogo(dialogo);
         return dialogo;
     }
 
     private JScrollPane textoCopiable(String texto) {
-        JTextArea ruta = new JTextArea(texto, 4, 48);
+        JTextArea ruta = new JTextArea(texto, 5, 42);
         ruta.setEditable(false);
         ruta.setLineWrap(true);
         ruta.setCaretPosition(0);
-        return new JScrollPane(ruta);
+        JScrollPane desplazamiento = new JScrollPane(ruta);
+        Window ventana = SwingUtilities.getWindowAncestor(this);
+        if (ventana != null) {
+            Dimension area = Pantalla.areaUtil(ventana).getSize();
+            Dimension preferido = desplazamiento.getPreferredSize();
+            desplazamiento.setPreferredSize(new Dimension(Math.min(preferido.width, area.width / 2),
+                    Math.min(preferido.height, area.height / 3)));
+        }
+        return desplazamiento;
     }
 
     private void mostrarResultadoRestauracion(Path copiaPrevia, boolean vistaActualizada, String detalleVista) {
@@ -370,7 +378,7 @@ public class PanelConfiguracion extends JPanel {
         if (detalleVista != null) {
             detalle += "\n" + detalleVista;
         }
-        JOptionPane.showMessageDialog(this, new Object[] {mensaje, textoCopiable(detalle)}, "Restauración",
+        mostrarMensaje(mensaje + "\n\n" + detalle, "Restauración",
                 vistaActualizada ? JOptionPane.INFORMATION_MESSAGE : JOptionPane.WARNING_MESSAGE);
     }
 
@@ -390,8 +398,21 @@ public class PanelConfiguracion extends JPanel {
         if (error instanceof RestauracionConCambiosException) {
             mensaje += "\nLa edición y la restauración quedan bloqueadas en esta sesión.";
         }
-        Object detalle = restaurar ? textoCopiable(mensaje) : mensaje;
-        JOptionPane.showMessageDialog(this, detalle, titulo, JOptionPane.ERROR_MESSAGE);
+        mostrarMensaje(mensaje, titulo, JOptionPane.ERROR_MESSAGE);
+    }
+
+    private void mostrarMensaje(String mensaje, String titulo, int tipo) {
+        mostrarDialogo(new JOptionPane(textoCopiable(mensaje), tipo), titulo);
+    }
+
+    private void mostrarDialogo(JOptionPane contenido, String titulo) {
+        JDialog dialogo = contenido.createDialog(this, titulo);
+        try {
+            Pantalla.ajustarDialogo(dialogo);
+            dialogo.setVisible(true);
+        } finally {
+            dialogo.dispose();
+        }
     }
 
     @FunctionalInterface
